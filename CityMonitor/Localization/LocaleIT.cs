@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Riduce gli indicatori con più valori ai dati più importanti. Si applica a disoccupazione, senzatetto, posti di lavoro, scuole e servizi combinati come acqua e fognature. Nella modalità icone compatte si applica anche ai suggerimenti visualizzati al passaggio del mouse." },
                 { "CityMonitor.Visual.IconOrientation", "Orientamento della barra delle icone" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Imposta se la barra delle icone viene visualizzata in verticale o in orizzontale." },
+                { "CityMonitor.Visual.IconBarLines", "Righe / colonne" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Dispone le icone visibili su 1–3 righe (in orizzontale) o colonne (in verticale)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Blocca barra delle icone" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Blocca la barra delle icone nella posizione attuale. Se l'opzione è disattivata, la barra può essere spostata con il mouse." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Personalizza visualizzazione" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Imposta se la barra delle icone viene visualizzata in verticale o in orizzontale." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Verticale" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Orizzontale" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Righe / colonne" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Dispone le icone visibili su 1–3 righe (in orizzontale) o colonne (in verticale)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Blocca barra delle icone" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

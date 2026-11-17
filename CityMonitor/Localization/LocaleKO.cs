@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "실업, 노숙, 일자리, 학교, 상하수도처럼 여러 값을 가진 지표에서 주요 수치만 표시합니다. 간소화 아이콘 모드에서는 마우스를 올렸을 때의 도움말에도 적용됩니다." },
                 { "CityMonitor.Visual.IconOrientation", "아이콘 막대 방향" },
                 { "CityMonitor.Visual.IconOrientation.Description", "아이콘 막대를 세로 또는 가로로 표시할지 설정합니다." },
+                { "CityMonitor.Visual.IconBarLines", "행 / 열" },
+                { "CityMonitor.Visual.IconBarLines.Description", "표시되는 아이콘을 가로 방향에서는 1~3개의 행, 세로 방향에서는 1~3개의 열로 배치합니다." },
                 { "CityMonitor.Visual.IconPositionLocked", "아이콘 막대 고정" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "아이콘 막대를 현재 위치에 고정합니다. 이 옵션을 끄면 마우스로 옮길 수 있습니다." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "표시 항목 편집" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "아이콘 막대를 세로 또는 가로로 표시할지 설정합니다." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "세로" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "가로" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "행 / 열" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "표시되는 아이콘을 가로 방향에서는 1~3개의 행, 세로 방향에서는 1~3개의 열로 배치합니다." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "아이콘 막대 고정" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

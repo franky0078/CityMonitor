@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "只顯示多項指標中的主要數值，適用於失業、無家可歸、就業、學校及供水與污水處理等合併的服務指標。在精簡圖示模式下也適用於滑鼠提示。" },
                 { "CityMonitor.Visual.IconOrientation", "圖示列方向" },
                 { "CityMonitor.Visual.IconOrientation.Description", "設定圖示列以垂直或水平方式顯示。" },
+                { "CityMonitor.Visual.IconBarLines", "列數 / 欄數" },
+                { "CityMonitor.Visual.IconBarLines.Description", "將可見圖示排列為 1 至 3 列（橫向）或 1 至 3 欄（直向）。" },
                 { "CityMonitor.Visual.IconPositionLocked", "鎖定圖示列" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "將圖示列固定在目前位置。關閉此選項後可用滑鼠移動。" },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "自訂顯示項目" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "設定圖示列以垂直或水平方式顯示。" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "垂直" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "水平" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "列數 / 欄數" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "將可見圖示排列為 1 至 3 列（橫向）或 1 至 3 欄（直向）。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "鎖定圖示列" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

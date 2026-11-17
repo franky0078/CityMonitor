@@ -45,6 +45,7 @@
 		- Post service
 		- Tourism
 		- City attractiveness
+		- Company profitability monitoring for commercial, industrial and office companies
 
 
 		**Compact icon mode &amp; normal panel mode**
@@ -62,7 +63,7 @@
 		- Ingame options UI for configuring (right-click on the Mod Icon)
 		- Color Thresholds can be customized
 		- Optional detailed hover tooltips with raw service figures and localized units
-		- Company profitability monitoring for commercial, industrial and office companies
+		
 		- Language support for all 12 in-game languages
 
 
@@ -145,9 +146,9 @@
 	<!-- City Monitor currently has no required mod dependencies. -->
 
 	<ChangeLog>
-		Version 1.6.1
+		Latest Changes:
 
-		- tooltips fixes and changes
+		- added support for up to 3 Rows in the compact icon bar
 
 	</ChangeLog>
 

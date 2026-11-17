@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Reduces multi-value indicators to their most relevant values. This applies to unemployment, homelessness, jobs, schools, and combined service indicators such as water/sewage. In compact icon mode, the same setting also applies to hover tooltips." },
                 { "CityMonitor.Visual.IconOrientation", "Icon bar orientation" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Sets whether the icon bar is displayed vertically or horizontally." },
+                { "CityMonitor.Visual.IconBarLines", "Rows / columns" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Arranges the visible icons in 1 to 3 rows (horizontal) or columns (vertical)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Lock icon bar" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Locks the icon bar at its current position. When disabled, the bar can be moved with the mouse." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Customize display" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Sets whether the icon bar is displayed vertically or horizontally." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Vertical" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Horizontal" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Rows / columns" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Arranges the visible icons in 1 to 3 rows (horizontal) or columns (vertical)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Lock icon bar" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

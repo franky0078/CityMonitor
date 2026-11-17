@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Réduit les indicateurs à plusieurs valeurs aux données essentielles. Cela concerne le chômage, les sans-abri, les emplois, les écoles et les services combinés tels que l'eau et les eaux usées. En mode icônes compactes, ce réglage s'applique aussi aux infobulles." },
                 { "CityMonitor.Visual.IconOrientation", "Orientation de la barre d'icônes" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Définit si la barre d'icônes est affichée verticalement ou horizontalement." },
+                { "CityMonitor.Visual.IconBarLines", "Lignes / colonnes" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Répartit les icônes visibles sur 1 à 3 lignes (horizontalement) ou colonnes (verticalement)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Verrouiller la barre d'icônes" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Verrouille la barre d'icônes à sa position actuelle. Lorsque cette option est désactivée, elle peut être déplacée avec la souris." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Personnaliser l'affichage" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Définit si la barre d'icônes est affichée verticalement ou horizontalement." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Verticale" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Horizontale" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Lignes / colonnes" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Répartit les icônes visibles sur 1 à 3 lignes (horizontalement) ou colonnes (verticalement)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Verrouiller la barre d'icônes" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

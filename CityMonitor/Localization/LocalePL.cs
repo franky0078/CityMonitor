@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Ogranicza wskaźniki wielowartościowe do najważniejszych danych. Dotyczy bezrobocia, bezdomności, miejsc pracy, szkół i usług łączonych, takich jak woda i ścieki. W trybie kompaktowym dotyczy również podpowiedzi po najechaniu kursorem." },
                 { "CityMonitor.Visual.IconOrientation", "Orientacja paska ikon" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Ustawia pionową lub poziomą orientację paska ikon." },
+                { "CityMonitor.Visual.IconBarLines", "Wiersze / kolumny" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Rozmieszcza widoczne ikony w 1–3 wierszach (poziomo) lub kolumnach (pionowo)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Zablokuj pasek ikon" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Blokuje pasek ikon w bieżącym położeniu. Po wyłączeniu opcji można go przesuwać myszą." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Dostosuj widok" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Ustawia pionową lub poziomą orientację paska ikon." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Pionowo" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Poziomo" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Wiersze / kolumny" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Rozmieszcza widoczne ikony w 1–3 wierszach (poziomo) lub kolumnach (pionowo)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Zablokuj pasek ikon" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

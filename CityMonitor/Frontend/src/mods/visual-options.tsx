@@ -8,7 +8,7 @@ type Translate = (key: string, fallback: string) => string;
 export const setVisualOption = (key: string, value: number) => trigger("cityMonitor", "setVisualOption", key, Math.round(value));
 const definitions = [
     ["IconOnlyMode", "toggle"], ["ShowLabels", "toggle"], ["NormalRowReorder", "toggle"],
-    ["CompactValues", "toggle"], ["DetailedTooltips", "toggle"], ["IconOrientation", "orientation"], ["IconPositionLocked", "toggle"],
+    ["CompactValues", "toggle"], ["DetailedTooltips", "toggle"], ["IconOrientation", "orientation"], ["IconBarLines", "lines"], ["IconPositionLocked", "toggle"],
     ["IconVisibilityEditMode", "toggle"], ["IconSize", "slider", 22, 50], ["IconGap", "slider", 0, 20],
     ["ShowStatusRing", "toggle"], ["SegmentedStatusRing", "toggle"], ["ShowIconValues", "toggle"],
     ["IconValuePosition", "position"], ["IconBackgroundTransparency", "slider", 0, 100],
@@ -41,6 +41,14 @@ function Control({ definition, t, iconMode }: { definition: typeof definitions[n
         : t(`CityMonitor.Visual.${key}`, key);
     const description = t(`CityMonitor.Visual.${key}.Description`, "");
     const change = (next: number) => setVisualOption(key, next);
+    if (kind === "lines") {
+        return <OptionHelp label={label} description={description} className={styles.visualOptionRow}>
+            <span>{label}</span>
+            <div className={styles.visualChoices}>{[1, 2, 3].map(count =>
+                <button key={count} aria-label={`${label}: ${count}`} aria-pressed={(value ?? 1) === count}
+                    onClick={() => change(count)}>{count}</button>)}</div>
+        </OptionHelp>;
+    }
     if (kind === "slider") {
         const min = definition[2], max = definition[3];
         return <OptionHelp label={label} description={description}>

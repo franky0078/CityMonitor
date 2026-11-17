@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Reduce los indicadores con varios valores a las cifras más importantes. Se aplica al desempleo, personas sin hogar, empleos, escuelas y servicios combinados como agua y alcantarillado. En el modo de iconos compactos también se aplica a la información emergente." },
                 { "CityMonitor.Visual.IconOrientation", "Orientación de la barra de iconos" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Define si la barra de iconos se muestra en vertical u horizontal." },
+                { "CityMonitor.Visual.IconBarLines", "Filas / columnas" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Distribuye los iconos visibles en 1 a 3 filas (horizontal) o columnas (vertical)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Bloquear barra de iconos" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Bloquea la barra de iconos en su posición actual. Si está desactivado, puede moverse con el ratón." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Personalizar visualización" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Define si la barra de iconos se muestra en vertical u horizontal." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Vertical" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Horizontal" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Filas / columnas" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Distribuye los iconos visibles en 1 a 3 filas (horizontal) o columnas (vertical)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Bloquear barra de iconos" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

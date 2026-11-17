@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "失業、ホームレス、雇用、学校、上下水道など、複数の数値を持つ指標を主な数値に絞ります。コンパクトアイコンモードでは、マウスを重ねたときのツールチップにも適用されます。" },
                 { "CityMonitor.Visual.IconOrientation", "アイコンバーの向き" },
                 { "CityMonitor.Visual.IconOrientation.Description", "アイコンバーを縦と横のどちらに表示するか設定します。" },
+                { "CityMonitor.Visual.IconBarLines", "行数 / 列数" },
+                { "CityMonitor.Visual.IconBarLines.Description", "表示中のアイコンを、横向きでは1～3行、縦向きでは1～3列に並べます。" },
                 { "CityMonitor.Visual.IconPositionLocked", "アイコンバーを固定" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "アイコンバーを現在の位置に固定します。無効にするとマウスで移動できます。" },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "表示項目を編集" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "アイコンバーを縦と横のどちらに表示するか設定します。" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "縦" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "横" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "行数 / 列数" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "表示中のアイコンを、横向きでは1～3行、縦向きでは1～3列に並べます。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "アイコンバーを固定" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

@@ -167,6 +167,17 @@ namespace CityMonitor
 
         [SettingsUISection(kSection, kDisplayGroup)]
         [SettingsUIHideByCondition(typeof(Setting), nameof(IsIconOnlyModeDisabled))]
+        [SettingsUISlider(min = 1, max = 3, step = 1)]
+        public int IconBarLines
+        {
+            get => _iconBarLines;
+            set => _iconBarLines = System.Math.Max(1, System.Math.Min(3, value));
+        }
+
+        private int _iconBarLines = 1;
+
+        [SettingsUISection(kSection, kDisplayGroup)]
+        [SettingsUIHideByCondition(typeof(Setting), nameof(IsIconOnlyModeDisabled))]
         public bool IconPositionLocked { get; set; } = false;
 
         [SettingsUISection(kSection, kDisplayGroup)]
@@ -360,6 +371,7 @@ namespace CityMonitor
             ShowLabels = false;
             IconOnlyMode = false;
             IconOrientation = IconBarOrientation.Horizontal;
+            IconBarLines = 1;
             IconPositionLocked = false;
             IconVisibilityEditMode = false;
             IconBackgroundTransparency = 40;

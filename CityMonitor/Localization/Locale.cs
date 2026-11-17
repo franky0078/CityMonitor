@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Reduziert Mehrfachwerte auf die wichtigsten Kennzahlen. Das betrifft Arbeitslosigkeit, Obdachlosigkeit, Arbeitsplätze, Schulen sowie kombinierte Servicewerte wie Wasser/Abwasser. Im kompakten Symbolmodus gilt die Auswahl auch für die Hover-Tooltips." },
                 { "CityMonitor.Visual.IconOrientation", "Ausrichtung der Icon-Leiste" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Legt fest, ob die Icon-Leiste senkrecht oder waagrecht angezeigt wird." },
+                { "CityMonitor.Visual.IconBarLines", "Zeilen / Spalten" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Verteilt die sichtbaren Symbole auf 1 bis 3 Zeilen (waagrecht) oder Spalten (senkrecht)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Icon-Leiste fixieren" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Fixiert die Icon-Leiste an ihrer aktuellen Position. Ist die Option deaktiviert, kann die Leiste mit der Maus verschoben werden." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Anzeige anpassen" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Legt fest, ob die Icon-Leiste senkrecht oder waagrecht angezeigt wird." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Senkrecht" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Waagrecht" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Zeilen / Spalten" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Verteilt die sichtbaren Symbole auf 1 bis 3 Zeilen (waagrecht) oder Spalten (senkrecht)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Icon-Leiste fixieren" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

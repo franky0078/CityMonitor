@@ -121,6 +121,7 @@ const iconOnlyMode$ = bindValue<boolean>("cityMonitor", "iconOnlyMode");
 // The backend acknowledges a fresh settings snapshot for each UI mount.
 const layoutRevision$ = bindValue<number>("cityMonitor", "layoutRevision", 0);
 const iconOrientation$ = bindValue<number>("cityMonitor", "iconOrientation");
+const iconBarLines$ = bindValue<number>("cityMonitor", "iconBarLines", 1);
 const iconPositionLocked$ = bindValue<boolean>(
     "cityMonitor",
     "iconPositionLocked"
@@ -909,6 +910,7 @@ interface StatusIconProps {
     backgroundAppearance?: SurfaceAppearance;
     size: number;
     gapAfter: number;
+    barSlot?: { left: number; top: number; width: number; height: number };
     orientation: IconOrientationMode;
     canToggleVisibility?: boolean;
     onToggleVisibility?: () => void;
@@ -958,6 +960,7 @@ const StatusIconVisual = ({
     backgroundAppearance = defaultAppearance.window,
     size,
     gapAfter,
+    barSlot,
     orientation,
     canToggleVisibility = false,
     onToggleVisibility,
@@ -990,9 +993,9 @@ const StatusIconVisual = ({
     const reservedSize = Math.ceil(size * criticalScale);
     // Keep vertical columns aligned; along the bar only enlarged icons need extra space.
     const reservedWidth = orientation === "vertical" && display.criticalEnlargement ? Math.ceil(size * 1.25) : reservedSize;
-    const cellWidth = display.showValues ? (display.valuePosition === 0 ? Math.max(reservedWidth, ICON_VALUE_WIDTH)
-        : reservedWidth + ICON_VALUE_WIDTH + ICON_VALUE_GAP) : reservedWidth;
-    const cellHeight = reservedSize + (display.showValues && display.valuePosition === 0 ? ICON_VALUE_HEIGHT : 0);
+    const cellWidth = barSlot?.width ?? (display.showValues ? (display.valuePosition === 0 ? Math.max(reservedWidth, ICON_VALUE_WIDTH)
+        : reservedWidth + ICON_VALUE_WIDTH + ICON_VALUE_GAP) : reservedWidth);
+    const cellHeight = barSlot?.height ?? (reservedSize + (display.showValues && display.valuePosition === 0 ? ICON_VALUE_HEIGHT : 0));
     const visibleValue = monitorId === "tourism" ? (details[0]?.value ?? "–")
         : ringColor === STATUS_INACTIVE ? "–" : `${ringPercent.toFixed(1).replace(/\.0$/, "")} %`;
     const contentSize = Math.max(14, size);
@@ -1037,7 +1040,9 @@ const StatusIconVisual = ({
     return (
         <div
             style={{
-                position: "relative",
+                position: barSlot ? "absolute" : "relative",
+                left: barSlot ? barSlot.left + "rem" : undefined,
+                top: barSlot ? barSlot.top + "rem" : undefined,
                 width: cellWidth + "rem",
                 height: cellHeight + "rem",
                 flexDirection: display.valuePosition === 0 ? "column" : "row",
@@ -2155,6 +2160,7 @@ export const CityMonitorComponent = () => {
     const showText = useValue(showLabels$);
     const iconOnlyMode = useValue(iconOnlyMode$);
     const iconOrientationSetting = useValue(iconOrientation$);
+    const iconBarLines = useValue(iconBarLines$);
     const iconPositionLocked = useValue(iconPositionLocked$);
     const iconVisibilityEditMode = useValue(iconVisibilityEditMode$);
     const iconBackgroundTransparency = useValue(iconBackgroundTransparency$);
@@ -2387,18 +2393,24 @@ export const CityMonitorComponent = () => {
     const iconReservedSize = criticalEnlargement ? Math.ceil(iconSize * 1.25) : iconSize;
     const iconCellWidth = showIconValues ? (iconValuePosition === 0 ? Math.max(iconReservedSize, ICON_VALUE_WIDTH) : iconReservedSize + ICON_VALUE_WIDTH + ICON_VALUE_GAP) : iconReservedSize;
     const iconCellHeight = iconReservedSize + (showIconValues && iconValuePosition === 0 ? ICON_VALUE_HEIGHT : 0);
+    const horizontalIconBar = iconOrientation === "horizontal";
+    const iconLineCount = Math.max(1, Math.min(iconBarLines ?? 1, displayedIconIdCount));
+    const multiLineIconBar = iconLineCount > 1;
+    const longestIconLine = Math.ceil(displayedIconIdCount / iconLineCount);
     const iconBarLengthRem =
-        displayedIconIdCount > 0
-            ? displayedIconIdCount * (iconOrientation === "horizontal" ? iconCellWidth : iconCellHeight) +
-            Math.max(0, displayedIconIdCount - 1) *
-            iconGap
+        longestIconLine > 0
+            ? longestIconLine * (horizontalIconBar ? iconCellWidth : iconCellHeight) +
+            (longestIconLine - 1) * iconGap
             : 0;
+    const iconBarCrossSizeRem = iconLineCount * (horizontalIconBar ? iconCellHeight : iconCellWidth) +
+        (iconLineCount - 1) * iconGap;
 
     const dragHandleSize = 18;
     const dragHandleGap = 4;
     const showDragHandle =
         iconOnlyMode && !iconPositionLocked;
 
+    const dragHandleSpace = showDragHandle ? dragHandleSize + dragHandleGap : 0;
     const iconBarLengthWithHandleRem =
         iconBarLengthRem +
         (showDragHandle
@@ -2510,20 +2522,15 @@ export const CityMonitorComponent = () => {
             : 96;
 
     const widthRem = iconOnlyMode
-        ? iconBarPadding * 2 + (iconOrientation === "horizontal"
-            ? Math.max(
-                iconCellWidth,
-                iconBarLengthWithHandleRem
-            )
-            : Math.max(
-                iconCellWidth,
-                showDragHandle
-                    ? dragHandleSize
-                    : 0
-            ))
+        ? iconBarPadding * 2 + (horizontalIconBar
+            ? Math.max(iconCellWidth, iconBarLengthWithHandleRem)
+            : Math.max(iconBarCrossSizeRem, showDragHandle ? dragHandleSize : 0))
         : minimized
             ? 80
             : clamp(userWidth ?? DEFAULT_W, MIN_W, 400);
+    const iconBarHeightRem = iconBarPadding * 2 + (horizontalIconBar
+        ? Math.max(iconBarCrossSizeRem, showDragHandle ? dragHandleSize : 0)
+        : iconBarLengthWithHandleRem);
 
     // Gespeicherten UI-Zustand laden
     const applied = useRef(false);
@@ -2688,6 +2695,7 @@ export const CityMonitorComponent = () => {
         iconOnlyMode,
         visible,
         widthRem,
+        iconBarHeightRem,
         iconOrientation,
         displayedIconIdCount,
         iconSize,
@@ -2790,6 +2798,7 @@ export const CityMonitorComponent = () => {
         iconCellHeight,
         visible,
         widthRem,
+        iconBarHeightRem,
         data,
     ]);
 
@@ -3633,7 +3642,7 @@ export const CityMonitorComponent = () => {
                             position: "absolute",
                             top: pos.y + "rem",
                             left: pos.x + "rem",
-                            width: iconOnlyMode && iconOrientation === "horizontal" ? undefined :
+                            width: iconOnlyMode && horizontalIconBar && !multiLineIconBar ? undefined :
                                 (iconOnlyMode
                                     ? widthRem
                                     : Math.max(0, widthRem - 2)) + "rem",
@@ -3660,21 +3669,10 @@ export const CityMonitorComponent = () => {
                                 onMouseEnter={() => setIconBarHovered(true)}
                                 onMouseLeave={() => setIconBarHovered(false)}
                                 style={{
-                                    width: iconOrientation === "horizontal" ? undefined : widthRem + "rem",
-                                    height:
-                                        iconOrientation === "horizontal"
-                                            ? Math.max(
-                                                iconCellHeight,
-                                                showDragHandle
-                                                    ? dragHandleSize
-                                                    : 0
-                                            ) + iconBarPadding * 2 + "rem"
-                                            : undefined,
-                                    display: iconOrientation === "horizontal" ? "inline-flex" : "flex",
-                                    flexDirection:
-                                        iconOrientation === "horizontal"
-                                            ? "row"
-                                            : "column",
+                                    width: horizontalIconBar && !multiLineIconBar ? undefined : widthRem + "rem",
+                                    height: horizontalIconBar || multiLineIconBar ? iconBarHeightRem + "rem" : undefined,
+                                    display: horizontalIconBar ? "inline-flex" : "flex",
+                                    flexDirection: horizontalIconBar ? "row" : "column",
                                     alignItems: "center",
                                     padding: `${iconBarPadding}rem`,
                                     boxSizing: "border-box",
@@ -3707,11 +3705,24 @@ export const CityMonitorComponent = () => {
                                         const currentIconOpacity =
                                             allIconsOpaqueOnHover && iconBarHovered ? 1 : iconOpacity;
 
-                                        const gapAfter =
-                                            index <
-                                                displayedIconItems.length - 1
-                                                ? iconGap
-                                                : 0;
+                                        const gapAfter = !multiLineIconBar && index < displayedIconItems.length - 1
+                                            ? iconGap : 0;
+                                        let barSlot: StatusIconProps["barSlot"];
+                                        if (multiLineIconBar) {
+                                            // Share any remainder across the lines while retaining the saved order.
+                                            const line = Math.floor(index * iconLineCount / displayedIconItems.length);
+                                            const slot = index - Math.ceil(line * displayedIconItems.length / iconLineCount);
+                                            const column = horizontalIconBar ? slot : line;
+                                            const row = horizontalIconBar ? line : slot;
+                                            barSlot = {
+                                                left: iconBarPadding + column * (iconCellWidth + iconGap) +
+                                                    (horizontalIconBar ? dragHandleSpace : 0),
+                                                top: iconBarPadding + row * (iconCellHeight + iconGap) +
+                                                    (horizontalIconBar ? 0 : dragHandleSpace),
+                                                width: iconCellWidth,
+                                                height: iconCellHeight,
+                                            };
+                                        }
 
                                         const visibilityAction =
                                             isHidden
@@ -3757,6 +3768,7 @@ export const CityMonitorComponent = () => {
                                                     }
                                                     size={iconSize}
                                                     gapAfter={gapAfter}
+                                                    barSlot={barSlot}
                                                     orientation={
                                                         iconOrientation
                                                     }
@@ -3809,6 +3821,7 @@ export const CityMonitorComponent = () => {
                                                     }
                                                     size={iconSize}
                                                     gapAfter={gapAfter}
+                                                    barSlot={barSlot}
                                                     orientation={
                                                         iconOrientation
                                                     }
@@ -3874,6 +3887,7 @@ export const CityMonitorComponent = () => {
                                                 }
                                                 size={iconSize}
                                                 gapAfter={gapAfter}
+                                                barSlot={barSlot}
                                                 orientation={
                                                     iconOrientation
                                                 }

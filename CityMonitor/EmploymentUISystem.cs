@@ -33,6 +33,7 @@ namespace CityMonitor
         private GetterValueBinding<bool> _showLabelsBinding;
         private GetterValueBinding<bool> _iconOnlyModeBinding;
         private GetterValueBinding<int> _iconOrientationBinding;
+        private GetterValueBinding<int> _iconBarLinesBinding;
         private GetterValueBinding<bool> _iconPositionLockedBinding;
         private GetterValueBinding<bool> _iconVisibilityEditModeBinding;
         private GetterValueBinding<int> _iconBackgroundTransparencyBinding;
@@ -139,6 +140,9 @@ namespace CityMonitor
             AddBinding(_iconOrientationBinding = new GetterValueBinding<int>(
                 Group, "iconOrientation",
                 () => (int)(Mod.Setting?.IconOrientation ?? IconBarOrientation.Horizontal)));
+
+            AddBinding(_iconBarLinesBinding = new GetterValueBinding<int>(
+                Group, "iconBarLines", () => Mod.Setting?.IconBarLines ?? 1));
 
             AddBinding(_iconPositionLockedBinding = new GetterValueBinding<bool>(
                 Group, "iconPositionLocked",
@@ -277,6 +281,7 @@ namespace CityMonitor
                     case "CompactValues": Mod.Setting.CompactValues = value != 0; break;
                     case "DetailedTooltips": Mod.Setting.DetailedTooltips = value != 0; break;
                     case "IconOrientation": Mod.Setting.IconOrientation = (IconBarOrientation)(System.Math.Max(0, System.Math.Min(1, value))); break;
+                    case "IconBarLines": Mod.Setting.IconBarLines = value; break;
                     case "IconPositionLocked": Mod.Setting.IconPositionLocked = value != 0; break;
                     case "IconVisibilityEditMode": Mod.Setting.IconVisibilityEditMode = value != 0; break;
                     case "IconBackgroundTransparency": Mod.Setting.IconBackgroundTransparency = System.Math.Max(0, System.Math.Min(100, value)); break;
@@ -419,6 +424,7 @@ namespace CityMonitor
             _showLabelsBinding.Update();
             _iconOnlyModeBinding.Update();
             _iconOrientationBinding.Update();
+            _iconBarLinesBinding.Update();
             _iconPositionLockedBinding.Update();
             _iconVisibilityEditModeBinding.Update();
             _iconBackgroundTransparencyBinding.Update();

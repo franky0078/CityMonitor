@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Оставляет главные значения у составных показателей, например безработицы, бездомности, рабочих мест, школ и совмещённых служб, таких как водоснабжение и канализация. В компактном режиме также применяется к всплывающим подсказкам." },
                 { "CityMonitor.Visual.IconOrientation", "Ориентация панели значков" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Задаёт вертикальную или горизонтальную ориентацию панели значков." },
+                { "CityMonitor.Visual.IconBarLines", "Строки / столбцы" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Распределяет видимые значки по 1–3 строкам (по горизонтали) или столбцам (по вертикали)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Закрепить панель значков" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Фиксирует панель значков в текущем положении. Если настройка отключена, панель можно перемещать мышью." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Настроить отображение" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Задаёт вертикальную или горизонтальную ориентацию панели значков." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Вертикально" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Горизонтально" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Строки / столбцы" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Распределяет видимые значки по 1–3 строкам (по горизонтали) или столбцам (по вертикали)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Закрепить панель значков" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

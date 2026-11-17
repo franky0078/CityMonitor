@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "只显示多项指标中的主要数值，适用于失业、无家可归、工作岗位、学校以及供水与污水处理等合并的服务指标。在紧凑图标模式下也适用于悬停提示。" },
                 { "CityMonitor.Visual.IconOrientation", "图标栏方向" },
                 { "CityMonitor.Visual.IconOrientation.Description", "设置图标栏是垂直还是水平显示。" },
+                { "CityMonitor.Visual.IconBarLines", "行数 / 列数" },
+                { "CityMonitor.Visual.IconBarLines.Description", "将可见图标排列为 1 至 3 行（横向）或 1 至 3 列（纵向）。" },
                 { "CityMonitor.Visual.IconPositionLocked", "锁定图标栏" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "将图标栏固定在当前位置。关闭此选项后可以用鼠标移动。" },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "自定义显示项目" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "设置图标栏是垂直还是水平显示。" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "垂直" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "水平" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "行数 / 列数" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "将可见图标排列为 1 至 3 行（横向）或 1 至 3 列（纵向）。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "锁定图标栏" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),

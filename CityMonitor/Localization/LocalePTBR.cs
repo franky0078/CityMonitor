@@ -67,6 +67,8 @@ namespace CityMonitor
                 { "CityMonitor.Visual.CompactValues.Description", "Mostra apenas os valores principais de indicadores compostos, como desemprego, população em situação de rua, empregos, escolas e serviços combinados, como água e esgoto. No modo compacto, também se aplica às dicas ao passar o mouse." },
                 { "CityMonitor.Visual.IconOrientation", "Orientação da barra de ícones" },
                 { "CityMonitor.Visual.IconOrientation.Description", "Define se a barra de ícones fica na vertical ou na horizontal." },
+                { "CityMonitor.Visual.IconBarLines", "Linhas / colunas" },
+                { "CityMonitor.Visual.IconBarLines.Description", "Distribui os ícones visíveis em 1 a 3 linhas (na horizontal) ou colunas (na vertical)." },
                 { "CityMonitor.Visual.IconPositionLocked", "Fixar barra de ícones" },
                 { "CityMonitor.Visual.IconPositionLocked.Description", "Fixa a barra de ícones na posição atual. Com a opção desativada, é possível movê-la com o mouse." },
                 { "CityMonitor.Visual.IconVisibilityEditMode", "Personalizar exibição" },
@@ -165,6 +167,9 @@ namespace CityMonitor
                     "Define se a barra de ícones fica na vertical ou na horizontal." },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Vertical), "Vertical" },
                 { m_Setting.GetEnumValueLocaleID(IconBarOrientation.Horizontal), "Horizontal" },
+
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconBarLines)), "Linhas / colunas" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconBarLines)), "Distribui os ícones visíveis em 1 a 3 linhas (na horizontal) ou colunas (na vertical)." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.IconPositionLocked)), "Fixar barra de ícones" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.IconPositionLocked)),
