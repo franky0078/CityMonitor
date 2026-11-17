@@ -63,7 +63,8 @@
 		- Ingame options UI for configuring (right-click on the Mod Icon)
 		- Color Thresholds can be customized
 		- Optional detailed hover tooltips with raw service figures and localized units
-		
+		- Row and Column count can be configured for the compact icon bar
+
 		- Language support for all 12 in-game languages
 
 
@@ -80,11 +81,6 @@
 
 		The update interval for locally calculated employment and education statistics can be configured between 0.5 and 60 seconds.
 		Many city service indicators use the game's UI bindings directly and therefore update independently of this interval.
-
-
-		**Performance**
-
-		In compact icon mode, hidden locally calculated indicators are skipped where possible. Service indicators are subscribed only when their corresponding icons are active.
 
 
 		**Credits and inspiration**
@@ -138,7 +134,7 @@
 	
 
 	<!-- First public release -->
-	<ModVersion Value="1.6.1" />
+	<ModVersion Value="1.6.2" />
 
 	<!-- Tested Cities: Skylines II version -->
 	<GameVersion Value="1.6.*" />
