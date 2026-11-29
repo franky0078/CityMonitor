@@ -88,11 +88,23 @@ namespace CityMonitor
         private CityMonitorData _lastData;
         private bool _hasPublishedData;
         private PostInfoviewUISystem _postInfoviewSystem;
+        private SimulationSystem _simulationSystem;
+
+        // Verlauf der letzten Messungen für Trendpfeil und Verlaufskurve im Tooltip
+        private readonly MetricTrendRecorder _trends = new MetricTrendRecorder();
+        private ValueBinding<TrendHistoryData> _trendHistoryBinding;
+        private ValueBinding<int> _trendEpochBinding;
+        private int _trendEpoch;
+
+        // Nach dem Laden liefern die Vanilla-Werte kurz 0; diese Messtakte nicht aufzeichnen.
+        private const int TrendWarmupTicks = 2;
+        private int _trendWarmup = TrendWarmupTicks;
 
         protected override void OnCreate()
         {
             base.OnCreate();
             _postInfoviewSystem = World.GetOrCreateSystemManaged<PostInfoviewUISystem>();
+            _simulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             Mod.Log.Info("EmploymentUISystem (Binding) gestartet.");
 
             SetupQueries();
@@ -115,6 +127,19 @@ namespace CityMonitor
 
             AddBinding(_dataBinding = new ValueBinding<CityMonitorData>(
                 Group, "data", default, new ValueWriter<CityMonitorData>()));
+
+            AddBinding(_trendHistoryBinding = new ValueBinding<TrendHistoryData>(
+                Group, "trendHistory", TrendHistoryData.Empty, new ValueWriter<TrendHistoryData>()));
+
+            // Erhöht sich bei jedem Zurücksetzen, damit das Frontend seine Werte neu meldet.
+            AddBinding(_trendEpochBinding = new ValueBinding<int>(Group, "trendEpoch", 0));
+
+            // Frontend meldet die aktuell angezeigten Vanilla-Werte (Feuer, Strom, Verkehr …).
+            AddBinding(new TriggerBinding<string, float>(Group, "trendSample",
+                (id, value) => _trends.Report(id, value)));
+
+            AddBinding(new TriggerBinding<string>(Group, "trendStop",
+                id => _trends.StopReporting(id)));
 
             AddBinding(_showPanelBinding = new GetterValueBinding<bool>(
                 Group, "showPanel", () => Mod.Setting?.ShowPanel ?? true));
@@ -348,7 +373,39 @@ namespace CityMonitor
 
             _timer = 0f;
             RefreshPostAvailability();
-            CalculateAndUpdate();
+
+            bool recordTrend = IsSimulationRunning();
+            if (recordTrend && _trendWarmup > 0)
+            {
+                _trendWarmup--;
+                recordTrend = false;
+            }
+
+            CalculateAndUpdate(recordTrend);
+
+            if (recordTrend)
+            {
+                _trends.RecordReported();
+                _trendHistoryBinding.Update(_trends.CreateSnapshot());
+            }
+        }
+
+        private bool IsSimulationRunning() =>
+            _simulationSystem == null || _simulationSystem.selectedSpeed > 0f;
+
+        // Neuer Spielstand: Verlauf der vorherigen Stadt verwerfen.
+        protected override void OnGamePreload(Colossal.Serialization.Entities.Purpose purpose, GameMode mode)
+        {
+            base.OnGamePreload(purpose, mode);
+            ResetTrends();
+        }
+
+        private void ResetTrends()
+        {
+            _trends.Clear();
+            _trendWarmup = TrendWarmupTicks;
+            _trendHistoryBinding?.Update(TrendHistoryData.Empty);
+            _trendEpochBinding?.Update(++_trendEpoch);
         }
 
         private void RefreshPostAvailability()
@@ -379,7 +436,6 @@ namespace CityMonitor
             base.OnDestroy();
         }
 
-        // Änderungen aus den Optionen sofort übernehmen
         private void OnSettingsApplied(Game.Settings.Setting setting)
         {
             RefreshSettingsBindings();
@@ -488,7 +544,7 @@ namespace CityMonitor
         }
 
         // Nur sichtbare lokale Kennzahlen neu berechnen
-        private void CalculateAndUpdate()
+        private void CalculateAndUpdate(bool recordTrend)
         {
             bool iconOnlyMode = Mod.Setting?.IconOnlyMode == true;
             bool normalEditMode =
@@ -618,6 +674,32 @@ namespace CityMonitor
 
             _lastData = data;
 
+            // Gleiche Prozentwerte wie der Statusring im Frontend
+            if (recordTrend)
+            {
+                if (updateUnemployment)
+                    _trends.Record("unemployment", data.UnemploymentRate);
+
+                if (updateJobs)
+                    _trends.Record("jobs", SharePercent(data.OpenJobs, data.TotalJobSlots));
+
+                if (updateElementary)
+                    _trends.Record("elementary", SharePercent(data.ElementaryFreeSlots,
+                        data.ElementaryStudents + data.ElementaryFreeSlots));
+
+                if (updateHighSchool)
+                    _trends.Record("highschool", SharePercent(data.HighSchoolFreeSlots,
+                        data.HighSchoolStudents + data.HighSchoolFreeSlots));
+
+                if (updateCollege)
+                    _trends.Record("college", SharePercent(data.CollegeFreeSlots,
+                        data.CollegeStudents + data.CollegeFreeSlots));
+
+                if (updateUniversity)
+                    _trends.Record("university", SharePercent(data.UniversityFreeSlots,
+                        data.UniversityStudents + data.UniversityFreeSlots));
+            }
+
             bool anyLocalValueUpdated =
                 updateUnemployment ||
                 updateJobs ||
@@ -628,6 +710,15 @@ namespace CityMonitor
                 _dataBinding.Update(data);
                 _hasPublishedData = true;
             }
+        }
+
+        private static float SharePercent(int part, int total)
+        {
+            if (total <= 0) return 0f;
+            float percent = (float)part / total * 100f;
+            if (percent < 0f) return 0f;
+            if (percent > 100f) return 100f;
+            return percent;
         }
 
         private static bool IsItemHidden(string hiddenItems, string itemId)

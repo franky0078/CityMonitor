@@ -77,6 +77,14 @@
 		Clicking the same icon again closes the information view.
 
 
+		**Trend indicators and mini history charts**
+
+		- Trend arrows in tooltips – every monitored value now shows whether it is rising, falling or stable.
+		The direction is calculated with a linear regression over the whole history, so single spikes don't flip the arrow.
+		- Mini history chart – tooltips show a sparkline of the last 30 measurements, plus the sample count and the min–max range.
+		- Works in both the compact icon bar and the normal panel.
+
+
 		**Update interval**
 
 		The update interval for locally calculated employment and education statistics can be configured between 0.5 and 60 seconds.
@@ -144,7 +152,9 @@
 	<ChangeLog>
 		Latest Changes:
 
-		- added support for up to 3 Rows in the compact icon bar
+		- added trend indicators to all tooltips: an arrow shows whether a value is rising, falling or stable
+		- added a mini history chart to tooltips showing the last 30 measurements
+		- internal code cleanup
 
 	</ChangeLog>
 

@@ -41,8 +41,6 @@ export function NormalRowLayout({ ids, enabled, className, children }: {
             dragged.current = null; setDragging(null);
             trigger("cityMonitor", "saveNormalRowOrder", JSON.stringify(current.current));
         };
-        // Cohtml may capture the mouse on the original row. Hit-test global movement
-        // instead of relying on mouseenter firing on another row while dragging.
         const onMove = (event: MouseEvent) => {
             if (!dragged.current || !container.current) return;
             event.preventDefault();
