@@ -7,7 +7,7 @@ import { trigger, useValue } from "cs2/api";
 import { Portal } from "cs2/ui";
 import { useLocalization } from "cs2/l10n";
 import { infoview } from "cs2/bindings";
-import { DragHandle } from "./drag-handle";
+import { DRAG_HANDLE_SIZE, DragHandle } from "./drag-handle";
 import { buildIconItems } from "./icon-items";
 import { parseHiddenIconIds, parseHiddenNormalStatIds, parseIconOrder } from "./icon-order";
 import { findInfoviewForIcon as findInfoview } from "./infoview-lookup";
@@ -143,20 +143,9 @@ export const CityMonitorComponent = () => {
     const iconBarCrossSizeRem = iconLineCount * (horizontalIconBar ? iconCellHeight : iconCellWidth) +
         (iconLineCount - 1) * iconGap;
 
-    const dragHandleSize = 18;
+    // Keep the handle outside the icon layout so locking cannot move the icons.
     const dragHandleGap = 4;
-    const showDragHandle =
-        iconOnlyMode && !iconPositionLocked;
-
-    const dragHandleSpace = showDragHandle ? dragHandleSize + dragHandleGap : 0;
-    const iconBarLengthWithHandleRem =
-        iconBarLengthRem +
-        (showDragHandle
-            ? dragHandleSize +
-            (displayedIconIdCount > 0
-                ? dragHandleGap
-                : 0)
-            : 0);
+    const dragHandleOffset = iconBarPadding - DRAG_HANDLE_SIZE - dragHandleGap;
 
     const iconOpacity =
         1 - clamp(iconBackgroundTransparency ?? 40, 0, 100) / 100;
@@ -261,14 +250,16 @@ export const CityMonitorComponent = () => {
 
     const widthRem = iconOnlyMode
         ? iconBarPadding * 2 + (horizontalIconBar
-            ? Math.max(iconCellWidth, iconBarLengthWithHandleRem)
-            : Math.max(iconBarCrossSizeRem, showDragHandle ? dragHandleSize : 0))
+            ? Math.max(iconCellWidth, iconBarLengthRem)
+            : iconBarCrossSizeRem)
         : minimized
             ? 80
             : clamp(userWidth ?? DEFAULT_W, MIN_W, 400);
     const iconBarHeightRem = iconBarPadding * 2 + (horizontalIconBar
-        ? Math.max(iconBarCrossSizeRem, showDragHandle ? dragHandleSize : 0)
-        : iconBarLengthWithHandleRem);
+        ? iconBarCrossSizeRem
+        : Math.max(iconBarLengthRem, DRAG_HANDLE_SIZE));
+    const useNaturalIconBarWidth = horizontalIconBar && !multiLineIconBar && displayedIconIdCount > 0;
+    const useNaturalIconBarHeight = !horizontalIconBar && !multiLineIconBar && displayedIconIdCount > 0;
 
     // Gespeicherten UI-Zustand laden
     const applied = useRef(false);
@@ -976,7 +967,7 @@ export const CityMonitorComponent = () => {
                             position: "absolute",
                             top: pos.y + "rem",
                             left: pos.x + "rem",
-                            width: iconOnlyMode && horizontalIconBar && !multiLineIconBar ? undefined :
+                            width: iconOnlyMode && useNaturalIconBarWidth ? undefined :
                                 (iconOnlyMode
                                     ? widthRem
                                     : Math.max(0, widthRem - 2)) + "rem",
@@ -1003,8 +994,8 @@ export const CityMonitorComponent = () => {
                                 onMouseEnter={() => setIconBarHovered(true)}
                                 onMouseLeave={() => setIconBarHovered(false)}
                                 style={{
-                                    width: horizontalIconBar && !multiLineIconBar ? undefined : widthRem + "rem",
-                                    height: horizontalIconBar || multiLineIconBar ? iconBarHeightRem + "rem" : undefined,
+                                    width: useNaturalIconBarWidth ? undefined : widthRem + "rem",
+                                    height: useNaturalIconBarHeight ? undefined : iconBarHeightRem + "rem",
                                     display: horizontalIconBar ? "inline-flex" : "flex",
                                     flexDirection: horizontalIconBar ? "row" : "column",
                                     alignItems: "center",
@@ -1018,9 +1009,14 @@ export const CityMonitorComponent = () => {
                             >
                                 {iconBarBackground && <AppearanceBackdrop value={{ red: iconBarRed, green: iconBarGreen,
                                     blue: iconBarBlue, transparency: iconBarTransparency, blur: iconBarBlur ? iconBarBlurStrength : 0 }} panelClass={gamePanelClass} />}
-                                {showDragHandle && (
+                                {!iconPositionLocked && (
                                     <DragHandle
-                                        orientation={iconOrientation}
+                                        left={horizontalIconBar
+                                            ? Math.max(-pos.x, dragHandleOffset) + "rem"
+                                            : (widthRem - DRAG_HANDLE_SIZE) / 2 + "rem"}
+                                        top={horizontalIconBar
+                                            ? (iconBarHeightRem - DRAG_HANDLE_SIZE) / 2 + "rem"
+                                            : Math.max(-pos.y, dragHandleOffset) + "rem"}
                                         title={t(
                                             "CityMonitor.Drag",
                                             "Griff ziehen, um Leiste zu verschieben"
@@ -1049,10 +1045,8 @@ export const CityMonitorComponent = () => {
                                             const column = horizontalIconBar ? slot : line;
                                             const row = horizontalIconBar ? line : slot;
                                             barSlot = {
-                                                left: iconBarPadding + column * (iconCellWidth + iconGap) +
-                                                    (horizontalIconBar ? dragHandleSpace : 0),
-                                                top: iconBarPadding + row * (iconCellHeight + iconGap) +
-                                                    (horizontalIconBar ? 0 : dragHandleSpace),
+                                                left: iconBarPadding + column * (iconCellWidth + iconGap),
+                                                top: iconBarPadding + row * (iconCellHeight + iconGap),
                                                 width: iconCellWidth,
                                                 height: iconCellHeight,
                                             };

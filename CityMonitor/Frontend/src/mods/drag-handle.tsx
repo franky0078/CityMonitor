@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { IconOrientationMode } from "./monitor-types";
+import type { CSSProperties } from "react";
+
+export const DRAG_HANDLE_SIZE = 18;
 
 interface DragHandleProps {
-    orientation: IconOrientationMode;
+    left: CSSProperties["left"];
+    top: CSSProperties["top"];
     title: string;
     onMouseDown: (e: React.MouseEvent) => void;
 }
 
 // Eigener Griff zum Verschieben der kompakten Icon-Leiste
 export const DragHandle = ({
-    orientation,
+    left,
+    top,
     title,
     onMouseDown,
 }: DragHandleProps) => {
@@ -22,21 +26,13 @@ export const DragHandle = ({
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
             style={{
-                position: "relative",
+                position: "absolute",
+                left,
+                top,
                 zIndex: 3,
                 boxSizing: "border-box",
-                width: "18rem",
-                height: "18rem",
-                minWidth: "18rem",
-                minHeight: "18rem",
-                marginRight:
-                    orientation === "horizontal"
-                        ? "4rem"
-                        : 0,
-                marginBottom:
-                    orientation === "vertical"
-                        ? "4rem"
-                        : 0,
+                width: DRAG_HANDLE_SIZE + "rem",
+                height: DRAG_HANDLE_SIZE + "rem",
                 borderRadius: "4rem",
                 border: hovered
                     ? "1rem solid rgba(210,240,255,0.72)"
@@ -54,7 +50,6 @@ export const DragHandle = ({
                 justifyContent: "center",
                 gap: "2rem",
                 cursor: "move",
-                flexShrink: 0,
                 transition:
                     "border 100ms ease, background 100ms ease, box-shadow 100ms ease",
             }}

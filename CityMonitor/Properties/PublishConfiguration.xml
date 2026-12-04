@@ -142,17 +142,17 @@
 	
 
 	<!-- First public release -->
-	<ModVersion Value="1.7.1" />
+	<ModVersion Value="1.7.2" />
 
 	<!-- Tested Cities: Skylines II version -->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 
 	<!-- City Monitor currently has no required mod dependencies. -->
 
 	<ChangeLog>
 		Latest Changes:
 
-		- update for patch 1.7.0f1
+		- fix positioning when closing move mode 
 	</ChangeLog>
 
 	<ExternalLink Type="github" Url="https://github.com/franky0078/CityMonitor" />
