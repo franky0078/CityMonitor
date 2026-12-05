@@ -16,108 +16,106 @@
 	Long description.
 	Supports a limited Markdown subset.
 	-->
-	<LongDescription>
-		**City Monitor** provides a compact overview of important city statistics and service conditions directly in the interface.
+	<LongDescription>**City Monitor** provides a compact overview of important city statistics and service conditions directly in the interface.
 
 
-		**Monitored statistics**
+**Monitored statistics**
 
-		- Unemployment rate and number of unemployed citizens
-		- Homelessness rate and number of homeless citizens
-		- Open jobs and total job capacity
-		- Elementary school capacity
-		- High school capacity
-		- College capacity
-		- University capacity
-		- Fire hazard
-		- Healthcare availability
-		- Cemetery availability
-		- Crematorium availability
-		- Garbage processing
-		- Landfill availability
-		- Crime probability
-		- Jail availability and crimes per month
-		- Traffic flow
-		- Electricity availability
-		- Water and sewage availability
-		- Car parking availability
-		- Bicycle parking availability
-		- Post service
-		- Tourism
-		- City attractiveness
-		- Company profitability monitoring for commercial, industrial and office companies
-
-
-		**Compact icon mode &amp; normal panel mode**
-
-		Features include:
-
-		- Horizontal or vertical layout
-		- Movable icon bar with a dedicated drag handle
-		- Optional position lock
-		- Adjustable icon size, spacing and transparency
-		- Custom icon order
-		- Individual icons can be hidden
-		- Hover tooltips with detailed values
-		- Colored status rings for quick visual feedback
-		- Ingame options UI for configuring (right-click on the Mod Icon)
-		- Color Thresholds can be customized
-		- Optional detailed hover tooltips with raw service figures and localized units
-		- Row and Column count can be configured for the compact icon bar
-
-		- Language support for all 12 in-game languages
+- Unemployment rate and number of unemployed citizens
+- Homelessness rate and number of homeless citizens
+- Open jobs and total job capacity
+- Elementary school capacity
+- High school capacity
+- College capacity
+- University capacity
+- Fire hazard
+- Healthcare availability
+- Cemetery availability
+- Crematorium availability
+- Garbage processing
+- Landfill availability
+- Crime probability
+- Jail availability and crimes per month
+- Traffic flow
+- Electricity availability
+- Water and sewage availability
+- Car parking availability
+- Bicycle parking availability
+- Post service
+- Tourism
+- City attractiveness
+- Company profitability monitoring for commercial, industrial and office companies
 
 
-		When icon editing is enabled, icons can be reordered by dragging them. Right-clicking an icon hides or restores it.
+**Compact icon mode &amp; normal panel mode**
+
+Features include:
+
+- Horizontal or vertical layout
+- Movable icon bar with a dedicated drag handle
+- Optional position lock
+- Adjustable icon size, spacing and transparency
+- Custom icon order
+- Individual icons can be hidden
+- Hover tooltips with detailed values
+- Colored status rings for quick visual feedback
+- Ingame options UI for configuring (right-click on the Mod Icon)
+- Color Thresholds can be customized
+- Optional detailed hover tooltips with raw service figures and localized units
+- Row and Column count can be configured for the compact icon bar
+
+- Language support for all 12 in-game languages
 
 
-		**Direct information view access**
-
-		When icon editing is disabled, clicking a status icon opens the corresponding Cities: Skylines II information view.
-		Clicking the same icon again closes the information view.
+When icon editing is enabled, icons can be reordered by dragging them. Right-clicking an icon hides or restores it.
 
 
-		**Trend indicators and mini history charts**
+**Direct information view access**
 
-		- Trend arrows in tooltips – every monitored value now shows whether it is rising, falling or stable.
-		The direction is calculated with a linear regression over the whole history, so single spikes don't flip the arrow.
-		- Mini history chart – tooltips show a sparkline of the last 30 measurements, plus the sample count and the min–max range.
-		- Works in both the compact icon bar and the normal panel.
+When icon editing is disabled, clicking a status icon opens the corresponding Cities: Skylines II information view.
+Clicking the same icon again closes the information view.
 
 
-		**Update interval**
+**Trend indicators and mini history charts**
 
-		The update interval for locally calculated employment and education statistics can be configured between 0.5 and 60 seconds.
-		Many city service indicators use the game's UI bindings directly and therefore update independently of this interval.
-
-
-		**Credits and inspiration**
-
-		City Monitor was inspired by City Stats by kendallroth:
-
-		https://github.com/kendallroth/cs2-city-stats
-
-		City Stats provided the original inspiration for displaying important city statistics in a compact and accessible interface.
-		With City Stats not receiving further updates since June 2026, I decided to create City Monitor as my own independently developed implementation, expanding the original concept with additional statistics, city service monitoring, customizable status icons, direct information-view access and further display options.
-		Special thanks to kendallroth for the original City Stats mod and for the inspiration behind this project.
-
-		City Monitor is an independent project and is not officially affiliated with City Stats or its developer.
+- Trend arrows in tooltips – every monitored value now shows whether it is rising, falling or stable.
+The direction is calculated with a linear regression over the whole history, so single spikes don't flip the arrow.
+- Mini history chart – tooltips show a sparkline of the last 30 measurements, plus the sample count and the min–max range.
+- Works in both the compact icon bar and the normal panel.
 
 
-		**Transparency note**
+**Update interval**
 
-		- Some parts of the code were developed with AI assistance.
-		- Parts of the UI implementation, debugging and troubleshooting were also created with AI assistance.
+The update interval for locally calculated employment and education statistics can be configured between 0.5 and 60 seconds.
+Many city service indicators use the game's UI bindings directly and therefore update independently of this interval.
 
 
-		**Feedback and bug reports**
+**Credits and inspiration**
 
-		When reporting a problem, please include:
+City Monitor was inspired by City Stats by kendallroth:
 
-		- A description of the issue
-		- The City Monitor display mode being used
-		- The affected status icon or statistic
-	</LongDescription>
+https://github.com/kendallroth/cs2-city-stats
+
+City Stats provided the original inspiration for displaying important city statistics in a compact and accessible interface.
+With City Stats not receiving further updates since June 2026, I decided to create City Monitor as my own independently developed implementation, expanding the original concept with additional statistics, city service monitoring, customizable status icons, direct information-view access and further display options.
+Special thanks to kendallroth for the original City Stats mod and for the inspiration behind this project.
+
+City Monitor is an independent project and is not officially affiliated with City Stats or its developer.
+
+
+**Transparency note**
+
+- Some parts of the code were developed with AI assistance.
+- Parts of the UI implementation, debugging and troubleshooting were also created with AI assistance.
+
+
+**Feedback and bug reports**
+
+When reporting a problem, please include:
+
+- A description of the issue
+- The City Monitor display mode being used
+- The affected status icon or statistic</LongDescription>
 
 	<!-- Thumbnail -->
 	<Thumbnail Value="Properties/Thumbnail.jpg" />
@@ -149,11 +147,9 @@
 
 	<!-- City Monitor currently has no required mod dependencies. -->
 
-	<ChangeLog>
-		Latest Changes:
+	<ChangeLog>Latest Changes:
 
-		- fix positioning when closing move mode 
-	</ChangeLog>
+- improved: Hidden icons are easier to see in the compact toolbar while editing.</ChangeLog>
 
 	<ExternalLink Type="github" Url="https://github.com/franky0078/CityMonitor" />
 

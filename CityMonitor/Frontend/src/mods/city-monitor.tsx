@@ -1031,7 +1031,7 @@ export const CityMonitorComponent = () => {
                                             hiddenIconIds.has(item.id);
 
                                         const currentForegroundOpacity =
-                                            iconVisibilityEditMode && isHidden ? 0.45 : 1;
+                                            iconVisibilityEditMode && isHidden ? 0.7 : 1;
                                         const currentIconOpacity =
                                             allIconsOpaqueOnHover && iconBarHovered ? 1 : iconOpacity;
 
