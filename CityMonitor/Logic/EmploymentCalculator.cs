@@ -8,6 +8,8 @@ using Game.Prefabs;
 using Game.Simulation;
 
 using System;
+using Unity.Burst;
+using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Entities;
 
@@ -15,6 +17,17 @@ namespace CityMonitor.Logic
 {
     public static class EmploymentCalculator
     {
+        // Ergebnis-Indizes der Burst-Jobs
+        public const int WorkforceWorkers = 0;
+        public const int WorkforceUnemployed = 1;
+        public const int WorkforceResultLength = 2;
+
+        public const int JobCapacity = 0;
+        public const int JobOccupied = 1;
+        public const int JobResultLength = 2;
+
+        public const int SchoolResultLength = 8; // je Stufe 1–4: Kapazität (2n), Schüler (2n+1)
+
         public struct WorkforceData
         {
             public int TotalWorkers;
@@ -42,135 +55,143 @@ namespace CityMonitor.Logic
             public int UniversityStudents;
         }
 
-        // Arbeitslosigkeit nach Einwohnerstatus berechnen
-        public static WorkforceData CalculateWorkforce(NativeArray<Entity> allCitizens, EntityManager entityManager)
+        public static WorkforceData ReadWorkforce(NativeArray<int> r) => new WorkforceData
         {
-            WorkforceData result = new WorkforceData();
+            TotalWorkers = r[WorkforceWorkers],
+            TotalUnemployed = r[WorkforceUnemployed],
+        };
 
-            foreach (var entity in allCitizens)
+        public static JobData ReadJobs(NativeArray<int> r) => new JobData
+        {
+            TotalCapacity = r[JobCapacity],
+            TotalOccupied = r[JobOccupied],
+        };
+
+        public static SchoolDataResult ReadSchools(NativeArray<int> r) => new SchoolDataResult
+        {
+            ElementaryCapacity = r[0],
+            ElementaryStudents = r[1],
+            HighSchoolCapacity = r[2],
+            HighSchoolStudents = r[3],
+            CollegeCapacity = r[4],
+            CollegeStudents = r[5],
+            UniversityCapacity = r[6],
+            UniversityStudents = r[7],
+        };
+
+        // Arbeitslosigkeit nach Einwohnerstatus (Erwachsene/Jugendliche, eingezogen, lebend)
+        [BurstCompile]
+        public struct WorkforceJob : IJobChunk
+        {
+            [ReadOnly] public ComponentTypeHandle<Citizen> CitizenType;
+            [ReadOnly] public ComponentTypeHandle<HealthProblem> HealthProblemType;
+            [ReadOnly] public ComponentTypeHandle<HouseholdMember> HouseholdMemberType;
+            [ReadOnly] public ComponentTypeHandle<Worker> WorkerType;
+            [ReadOnly] public ComponentLookup<Household> Households;
+            [ReadOnly] public ComponentLookup<MovingAway> MovingAways;
+            public NativeArray<int> Result;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (!entityManager.HasComponent<Citizen>(entity)) continue;
-                var citizen = entityManager.GetComponentData<Citizen>(entity);
+                if (!chunk.Has(ref HouseholdMemberType))
+                    return;
 
-                CitizenAge age = citizen.GetAge();
-                if (age == CitizenAge.Child || age == CitizenAge.Elderly) continue;
+                NativeArray<Citizen> citizens = chunk.GetNativeArray(ref CitizenType);
+                NativeArray<HouseholdMember> members = chunk.GetNativeArray(ref HouseholdMemberType);
+                bool hasHealth = chunk.Has(ref HealthProblemType);
+                NativeArray<HealthProblem> health = hasHealth ? chunk.GetNativeArray(ref HealthProblemType) : default;
+                bool isWorkerChunk = chunk.Has(ref WorkerType);
 
-                if ((citizen.m_State & (CitizenFlags.Tourist | CitizenFlags.Commuter)) != 0) continue;
-
-                if (entityManager.HasComponent<HealthProblem>(entity))
+                int workers = 0;
+                int unemployed = 0;
+                var it = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (it.NextEntityIndex(out int i))
                 {
-                    var health = entityManager.GetComponentData<HealthProblem>(entity);
-                    if ((health.m_Flags & HealthProblemFlags.Dead) != 0) continue;
+                    Citizen citizen = citizens[i];
+                    CitizenAge age = citizen.GetAge();
+                    if (age == CitizenAge.Child || age == CitizenAge.Elderly) continue;
+                    if ((citizen.m_State & (CitizenFlags.Tourist | CitizenFlags.Commuter)) != 0) continue;
+                    if (hasHealth && (health[i].m_Flags & HealthProblemFlags.Dead) != 0) continue;
+
+                    Entity household = members[i].m_Household;
+                    if (!Households.TryGetComponent(household, out Household data)) continue;
+                    if ((data.m_Flags & HouseholdFlags.MovedIn) == 0) continue;
+                    if (MovingAways.HasComponent(household)) continue;
+
+                    if (isWorkerChunk) workers++;
+                    else unemployed++;
                 }
 
-                if (!entityManager.HasComponent<HouseholdMember>(entity)) continue;
-
-                var member = entityManager.GetComponentData<HouseholdMember>(entity);
-                Entity householdEntity = member.m_Household;
-
-                if (!entityManager.HasComponent<Household>(householdEntity)) continue;
-                var household = entityManager.GetComponentData<Household>(householdEntity);
-
-                if ((household.m_Flags & HouseholdFlags.MovedIn) == 0) continue;
-                if (entityManager.HasComponent<MovingAway>(householdEntity)) continue;
-
-                if (entityManager.HasComponent<Worker>(entity))
-                {
-                    result.TotalWorkers++;
-                }
-                else
-                {
-                    result.TotalUnemployed++;
-                }
+                Result[WorkforceWorkers] += workers;
+                Result[WorkforceUnemployed] += unemployed;
             }
-
-            return result;
         }
 
-        // Offene Arbeitsplätze aus WorkProvider-Daten berechnen
-        public static JobData CalculateJobData(NativeArray<Entity> workplaces, EntityManager entityManager)
+        // Arbeitsplätze aus WorkProvider-Daten und Employee-Puffern
+        [BurstCompile]
+        public struct JobsJob : IJobChunk
         {
-            JobData result = new JobData();
+            [ReadOnly] public ComponentTypeHandle<WorkProvider> WorkProviderType;
+            [ReadOnly] public BufferTypeHandle<Employee> EmployeeType;
+            public NativeArray<int> Result;
 
-            foreach (var entity in workplaces)
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (!entityManager.HasComponent<WorkProvider>(entity) || !entityManager.HasComponent<PrefabRef>(entity))
-                    continue;
+                NativeArray<WorkProvider> providers = chunk.GetNativeArray(ref WorkProviderType);
+                bool hasEmployees = chunk.Has(ref EmployeeType);
+                BufferAccessor<Employee> employees = hasEmployees ? chunk.GetBufferAccessor(ref EmployeeType) : default;
 
-                var workProvider = entityManager.GetComponentData<WorkProvider>(entity);
-
-                result.TotalCapacity += workProvider.m_MaxWorkers;
-
-                if (entityManager.HasBuffer<Employee>(entity))
+                int capacity = 0;
+                int occupied = 0;
+                var it = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (it.NextEntityIndex(out int i))
                 {
-                    var employees = entityManager.GetBuffer<Employee>(entity, true);
-                    result.TotalOccupied += employees.Length;
+                    capacity += providers[i].m_MaxWorkers;
+                    if (hasEmployees) occupied += employees[i].Length;
                 }
-            }
 
-            return result;
+                Result[JobCapacity] += capacity;
+                Result[JobOccupied] += occupied;
+            }
         }
 
-        // Schulkapazitäten und tatsächliche Belegung
-        public static SchoolDataResult CalculateSchoolData(
-            NativeArray<Entity> schools,
-            EntityManager entityManager,
-            ref ComponentLookup<PrefabRef> prefabRefs,
-            ref ComponentLookup<SchoolData> schoolDataLookup)
+        // Schulkapazitäten (inkl. Ausbauten) und Belegung aktiver Schulen
+        [BurstCompile]
+        public struct SchoolsJob : IJobChunk
         {
-            SchoolDataResult result = new SchoolDataResult();
+            [ReadOnly] public ComponentTypeHandle<PrefabRef> PrefabRefType;
+            [ReadOnly] public BufferTypeHandle<Efficiency> EfficiencyType;
+            [ReadOnly] public BufferTypeHandle<InstalledUpgrade> InstalledUpgradeType;
+            [ReadOnly] public BufferTypeHandle<Game.Buildings.Student> StudentType;
+            [ReadOnly] public ComponentLookup<PrefabRef> PrefabRefs;
+            [ReadOnly] public ComponentLookup<SchoolData> SchoolDatas;
+            public NativeArray<int> Result;
 
-            foreach (var entity in schools)
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (!entityManager.HasBuffer<Efficiency>(entity))
-                    continue;
+                NativeArray<PrefabRef> prefabs = chunk.GetNativeArray(ref PrefabRefType);
+                BufferAccessor<Efficiency> efficiencies = chunk.GetBufferAccessor(ref EfficiencyType);
+                BufferAccessor<Game.Buildings.Student> students = chunk.GetBufferAccessor(ref StudentType);
+                bool hasUpgrades = chunk.Has(ref InstalledUpgradeType);
+                BufferAccessor<InstalledUpgrade> upgrades = hasUpgrades ? chunk.GetBufferAccessor(ref InstalledUpgradeType) : default;
 
-                var efficiency = entityManager.GetBuffer<Efficiency>(entity, true);
-                if (BuildingUtils.GetEfficiency(efficiency) == 0f)
-                    continue;
-
-                if (!prefabRefs.TryGetComponent(entity, out var prefabRef) ||
-                    !schoolDataLookup.TryGetComponent(prefabRef.m_Prefab, out var schoolData))
+                var it = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (it.NextEntityIndex(out int i))
                 {
-                    continue;
-                }
+                    if (BuildingUtils.GetEfficiency(efficiencies[i]) == 0f) continue;
+                    if (!SchoolDatas.TryGetComponent(prefabs[i].m_Prefab, out SchoolData schoolData)) continue;
 
-                if (entityManager.HasBuffer<InstalledUpgrade>(entity))
-                {
-                    var upgrades = entityManager.GetBuffer<InstalledUpgrade>(entity, true);
-                    UpgradeUtils.CombineStats(
-                        ref schoolData,
-                        upgrades,
-                        ref prefabRefs,
-                        ref schoolDataLookup);
-                }
+                    if (hasUpgrades)
+                        UpgradeUtils.CombineStats(ref schoolData, upgrades[i], ref PrefabRefs, ref SchoolDatas);
 
-                int students = entityManager.HasBuffer<Game.Buildings.Student>(entity)
-                    ? entityManager.GetBuffer<Game.Buildings.Student>(entity, true).Length
-                    : 0;
+                    int level = (int)schoolData.m_EducationLevel;
+                    if (level < 1 || level > 4) continue;
 
-                switch ((int)schoolData.m_EducationLevel)
-                {
-                    case 1:
-                        result.ElementaryCapacity += schoolData.m_StudentCapacity;
-                        result.ElementaryStudents += students;
-                        break;
-                    case 2:
-                        result.HighSchoolCapacity += schoolData.m_StudentCapacity;
-                        result.HighSchoolStudents += students;
-                        break;
-                    case 3:
-                        result.CollegeCapacity += schoolData.m_StudentCapacity;
-                        result.CollegeStudents += students;
-                        break;
-                    case 4:
-                        result.UniversityCapacity += schoolData.m_StudentCapacity;
-                        result.UniversityStudents += students;
-                        break;
+                    int slot = (level - 1) * 2;
+                    Result[slot] += schoolData.m_StudentCapacity;
+                    Result[slot + 1] += students[i].Length;
                 }
             }
-
-            return result;
         }
 
         public static string GetColorForValue(int capacity, int current) => (capacity - current < 0) ? "#ff6b6b" : "#51cf66";

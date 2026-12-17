@@ -140,7 +140,7 @@ When reporting a problem, please include:
 	
 
 	<!-- First public release -->
-	<ModVersion Value="1.7.2" />
+	<ModVersion Value="1.7.4" />
 
 	<!-- Tested Cities: Skylines II version -->
 	<GameVersion Value="1.7.*" />
@@ -148,8 +148,9 @@ When reporting a problem, please include:
 	<!-- City Monitor currently has no required mod dependencies. -->
 
 	<ChangeLog>Latest Changes:
-
-- improved: Hidden icons are easier to see in the compact toolbar while editing.</ChangeLog>
+	
+- performance improvements and optimizations
+- the app button no longer dims while City Monitor is hidden</ChangeLog>
 
 	<ExternalLink Type="github" Url="https://github.com/franky0078/CityMonitor" />
 

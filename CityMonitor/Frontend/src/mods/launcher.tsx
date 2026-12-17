@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useValue } from "cs2/api";
 import { Tooltip } from "cs2/ui";
 import { useLocalization } from "cs2/l10n";
@@ -7,28 +6,6 @@ import { showPanel$ } from "./monitor-bindings";
 
 export const OPTIONS_TOGGLE_EVENT = "cityMonitor:toggleOptions";
 export const PANEL_TOGGLE_EVENT = "cityMonitor:togglePanel";
-let sharedPanelVisible = true;
-const panelVisibilityListeners = new Set<(visible: boolean) => void>();
-
-export const publishPanelVisibility = (visible: boolean) => {
-    sharedPanelVisible = visible;
-    panelVisibilityListeners.forEach((listener) => listener(visible));
-};
-
-const useSharedPanelVisibility = () => {
-    const [visible, setVisible] = useState(sharedPanelVisible);
-
-    useEffect(() => {
-        panelVisibilityListeners.add(setVisible);
-        setVisible(sharedPanelVisible);
-
-        return () => {
-            panelVisibilityListeners.delete(setVisible);
-        };
-    }, []);
-
-    return visible;
-};
 
 export const CityMonitorLauncher = ({
     inUniversalModMenu = false,
@@ -37,7 +14,6 @@ export const CityMonitorLauncher = ({
 }) => {
     const localization = useLocalization();
     const showPanelSetting = useValue(showPanel$);
-    const visible = useSharedPanelVisibility();
     const t = (id: string, fallback: string) =>
         localization.translate(id, fallback) ?? fallback;
 
@@ -51,8 +27,9 @@ export const CityMonitorLauncher = ({
                 .getPropertyValue("--toolbarScale")
         ) || 1
         : 1;
-    const launcherSize = inUniversalModMenu ? 32 * toolbarScale : 36;
-    const launcherIconSize = inUniversalModMenu ? 32 * toolbarScale : 40;
+    // Gleiche Größe wie die übrigen Buttons der oberen Leiste
+    const launcherSize = inUniversalModMenu ? 32 * toolbarScale : 40;
+    const launcherIconSize = inUniversalModMenu ? 32 * toolbarScale : 32;
 
     return (
         <Tooltip tooltip={t("CityMonitor.LauncherHint", "Linksklick: Anzeige · Rechtsklick: Darstellungsoptionen")}>
@@ -73,13 +50,13 @@ export const CityMonitorLauncher = ({
                 height: `${launcherSize}rem`,
                 margin: inUniversalModMenu ? 0 : "0 4rem",
                 padding: 0,
-                borderRadius: "4rem",
+                borderRadius: inUniversalModMenu ? "4rem" : "7rem",
+                flexShrink: 0,
                 border: "none",
                 cursor: "pointer",
                 color: "#fff",
                 backgroundColor: "rgba(76,188,226,0.95)",
-                opacity: visible ? 1 : 0.6,
-                transition: "background-color 120ms ease, opacity 120ms ease",
+                transition: "background-color 120ms ease",
             }}
         >
             <Icon

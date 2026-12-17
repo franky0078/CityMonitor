@@ -12,8 +12,10 @@ using Game.UI;
 using Game.UI.InGame;
 using CityMonitor.Logic;
 using CityMonitor.UI;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Jobs;
 
 namespace CityMonitor
 {
@@ -25,58 +27,7 @@ namespace CityMonitor
         private ValueBinding<string> _uiStateBinding;
         private ValueBinding<int> _layoutRevisionBinding;
         private int _layoutRevision;
-        private GetterValueBinding<bool> _showPanelBinding;
-        private GetterValueBinding<bool> _luminaNumberFixBinding;
-        private GetterValueBinding<int> _buttonLocationBinding;
-        private GetterValueBinding<bool> _compactValuesBinding;
-        private GetterValueBinding<bool> _detailedTooltipsBinding;
-        private GetterValueBinding<bool> _showLabelsBinding;
-        private GetterValueBinding<bool> _iconOnlyModeBinding;
-        private GetterValueBinding<int> _iconOrientationBinding;
-        private GetterValueBinding<int> _iconBarLinesBinding;
-        private GetterValueBinding<bool> _iconPositionLockedBinding;
-        private GetterValueBinding<bool> _iconVisibilityEditModeBinding;
-        private GetterValueBinding<int> _iconBackgroundTransparencyBinding;
-        private GetterValueBinding<bool> _iconOpaqueOnHoverBinding;
-        private GetterValueBinding<bool> _allIconsOpaqueOnHoverBinding;
-        private GetterValueBinding<int> _iconBackgroundDarkeningBinding;
-        private GetterValueBinding<int> _iconSizeBinding;
-        private GetterValueBinding<int> _iconGapBinding;
-        private GetterValueBinding<string> _hiddenIconsBinding;
-        private GetterValueBinding<string> _hiddenNormalStatsBinding;
-        private GetterValueBinding<string> _iconOrderBinding;
-        private GetterValueBinding<int> _unemploymentGreenMaxBinding;
-        private GetterValueBinding<int> _unemploymentYellowMaxBinding;
-        private GetterValueBinding<int> _homelessGreenMaxBinding;
-        private GetterValueBinding<int> _homelessYellowMaxBinding;
-        private GetterValueBinding<int> _openJobsYellowMinBinding;
-        private GetterValueBinding<int> _openJobsGreenMinBinding;
-        private GetterValueBinding<int> _schoolYellowMinBinding;
-        private GetterValueBinding<int> _schoolGreenMinBinding;
-        private GetterValueBinding<int> _availabilityYellowMinBinding;
-        private GetterValueBinding<int> _availabilityGreenMinBinding;
-        private GetterValueBinding<int> _trafficYellowMinBinding;
-        private GetterValueBinding<int> _trafficGreenMinBinding;
-        private GetterValueBinding<int> _fireHazardGreenMaxBinding;
-        private GetterValueBinding<int> _fireHazardYellowMaxBinding;
-        private GetterValueBinding<int> _crimeRiskGreenMaxBinding;
-        private GetterValueBinding<int> _crimeRiskYellowMaxBinding;
-
-        private GetterValueBinding<bool> _showStatusRingBinding;
-        private GetterValueBinding<bool> _segmentedStatusRingBinding;
-        private GetterValueBinding<bool> _showIconValuesBinding;
-        private GetterValueBinding<int> _iconValuePositionBinding;
-        private GetterValueBinding<bool> _iconBarBackgroundBinding;
-        private GetterValueBinding<bool> _iconBarBlurBinding;
-        private GetterValueBinding<int> _iconBarBlurStrengthBinding;
-        private GetterValueBinding<int> _iconBarRedBinding;
-        private GetterValueBinding<int> _iconBarGreenBinding;
-        private GetterValueBinding<int> _iconBarBlueBinding;
-        private GetterValueBinding<int> _iconBarTransparencyBinding;
-        private GetterValueBinding<bool> _warningOpaqueBinding;
-        private GetterValueBinding<bool> _criticalEnlargementBinding;
-        private GetterValueBinding<bool> _normalRowReorderBinding;
-        private GetterValueBinding<string> _normalRowOrderBinding;
+        private readonly List<System.Action> _settingRefreshers = new List<System.Action>();
 
         private EntityQuery _potentialWorkforceQuery;
         private EntityQuery _workplaceQuery;
@@ -89,6 +40,30 @@ namespace CityMonitor
         private bool _hasPublishedData;
         private PostInfoviewUISystem _postInfoviewSystem;
         private SimulationSystem _simulationSystem;
+
+        // Asynchrone Zählung: Ergebnis wird in einem späteren Frame abgeholt (kein Complete() beim Einplanen)
+        private NativeArray<int> _workforceResult;
+        private NativeArray<int> _jobResult;
+        private NativeArray<int> _schoolResult;
+        private JobHandle _pendingHandle;
+        private bool _calcPending;
+        private bool _pendingRecordTrend;
+        private bool _pendingUnemployment, _pendingJobs, _pendingElementary, _pendingHighSchool, _pendingCollege, _pendingUniversity;
+
+        private ComponentTypeHandle<Citizen> _citizenType;
+        private ComponentTypeHandle<HealthProblem> _healthProblemType;
+        private ComponentTypeHandle<HouseholdMember> _householdMemberType;
+        private ComponentTypeHandle<Worker> _workerType;
+        private ComponentLookup<Household> _households;
+        private ComponentLookup<Game.Agents.MovingAway> _movingAways;
+        private ComponentTypeHandle<WorkProvider> _workProviderType;
+        private BufferTypeHandle<Employee> _employeeType;
+        private ComponentTypeHandle<PrefabRef> _prefabRefType;
+        private BufferTypeHandle<Efficiency> _efficiencyType;
+        private BufferTypeHandle<InstalledUpgrade> _installedUpgradeType;
+        private BufferTypeHandle<Game.Buildings.Student> _studentType;
+        private ComponentLookup<PrefabRef> _prefabRefs;
+        private ComponentLookup<SchoolData> _schoolDatas;
 
         // Verlauf der letzten Messungen für Trendpfeil und Verlaufskurve im Tooltip
         private readonly MetricTrendRecorder _trends = new MetricTrendRecorder();
@@ -108,21 +83,22 @@ namespace CityMonitor
             Mod.Log.Info("EmploymentUISystem (Binding) gestartet.");
 
             SetupQueries();
-            AddBinding(_iconBarBlurStrengthBinding = new GetterValueBinding<int>(Group, "iconBarBlurStrength", () => System.Math.Max(0, System.Math.Min(30, Mod.Setting?.IconBarBlurStrength ?? 10))));
-            AddBinding(_showStatusRingBinding = new GetterValueBinding<bool>(Group, "showStatusRing", () => Mod.Setting?.ShowStatusRing ?? true));
-            AddBinding(_segmentedStatusRingBinding = new GetterValueBinding<bool>(Group, "segmentedStatusRing", () => Mod.Setting?.SegmentedStatusRing ?? false));
-            AddBinding(_showIconValuesBinding = new GetterValueBinding<bool>(Group, "showIconValues", () => Mod.Setting?.ShowIconValues ?? false));
-            AddBinding(_iconValuePositionBinding = new GetterValueBinding<int>(Group, "iconValuePosition", () => System.Math.Max(0, System.Math.Min(2, (int)(Mod.Setting?.IconValuePosition ?? IconValuePlacement.Below)))));
-            AddBinding(_iconBarBackgroundBinding = new GetterValueBinding<bool>(Group, "iconBarBackground", () => Mod.Setting?.IconBarBackground ?? false));
-            AddBinding(_iconBarBlurBinding = new GetterValueBinding<bool>(Group, "iconBarBlur", () => Mod.Setting?.IconBarBlur ?? true));
-            AddBinding(_iconBarRedBinding = new GetterValueBinding<int>(Group, "iconBarRed", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarRed ?? 25))));
-            AddBinding(_iconBarGreenBinding = new GetterValueBinding<int>(Group, "iconBarGreen", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarGreen ?? 43))));
-            AddBinding(_iconBarBlueBinding = new GetterValueBinding<int>(Group, "iconBarBlue", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarBlue ?? 57))));
-            AddBinding(_iconBarTransparencyBinding = new GetterValueBinding<int>(Group, "iconBarTransparency", () => System.Math.Max(0, System.Math.Min(100, Mod.Setting?.IconBarTransparency ?? 40))));
-            AddBinding(_warningOpaqueBinding = new GetterValueBinding<bool>(Group, "warningOpaque", () => Mod.Setting?.WarningOpaque ?? false));
-            AddBinding(_criticalEnlargementBinding = new GetterValueBinding<bool>(Group, "criticalEnlargement", () => Mod.Setting?.CriticalEnlargement ?? false));
-            AddBinding(_normalRowReorderBinding = new GetterValueBinding<bool>(Group, "normalRowReorder", () => Mod.Setting?.NormalRowReorder ?? false));
-            AddBinding(_normalRowOrderBinding = new GetterValueBinding<string>(Group, "normalRowOrder", () => Mod.Setting?.NormalRowOrder ?? "[]"));
+            SetupJobData();
+            AddSettingBinding<int>("iconBarBlurStrength", () => System.Math.Max(0, System.Math.Min(30, Mod.Setting?.IconBarBlurStrength ?? 10)));
+            AddSettingBinding<bool>("showStatusRing", () => Mod.Setting?.ShowStatusRing ?? true);
+            AddSettingBinding<bool>("segmentedStatusRing", () => Mod.Setting?.SegmentedStatusRing ?? false);
+            AddSettingBinding<bool>("showIconValues", () => Mod.Setting?.ShowIconValues ?? false);
+            AddSettingBinding<int>("iconValuePosition", () => System.Math.Max(0, System.Math.Min(2, (int)(Mod.Setting?.IconValuePosition ?? IconValuePlacement.Below))));
+            AddSettingBinding<bool>("iconBarBackground", () => Mod.Setting?.IconBarBackground ?? false);
+            AddSettingBinding<bool>("iconBarBlur", () => Mod.Setting?.IconBarBlur ?? true);
+            AddSettingBinding<int>("iconBarRed", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarRed ?? 25)));
+            AddSettingBinding<int>("iconBarGreen", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarGreen ?? 43)));
+            AddSettingBinding<int>("iconBarBlue", () => System.Math.Max(0, System.Math.Min(255, Mod.Setting?.IconBarBlue ?? 57)));
+            AddSettingBinding<int>("iconBarTransparency", () => System.Math.Max(0, System.Math.Min(100, Mod.Setting?.IconBarTransparency ?? 40)));
+            AddSettingBinding<bool>("warningOpaque", () => Mod.Setting?.WarningOpaque ?? false);
+            AddSettingBinding<bool>("criticalEnlargement", () => Mod.Setting?.CriticalEnlargement ?? false);
+            AddSettingBinding<bool>("normalRowReorder", () => Mod.Setting?.NormalRowReorder ?? false);
+            AddSettingBinding<string>("normalRowOrder", () => Mod.Setting?.NormalRowOrder ?? "[]");
 
 
             AddBinding(_dataBinding = new ValueBinding<CityMonitorData>(
@@ -141,110 +117,61 @@ namespace CityMonitor
             AddBinding(new TriggerBinding<string>(Group, "trendStop",
                 id => _trends.StopReporting(id)));
 
-            AddBinding(_showPanelBinding = new GetterValueBinding<bool>(
-                Group, "showPanel", () => Mod.Setting?.ShowPanel ?? true));
+            AddSettingBinding<bool>("showPanel", () => Mod.Setting?.ShowPanel ?? true);
 
-            AddBinding(_luminaNumberFixBinding = new GetterValueBinding<bool>(
-                Group, "luminaNumberFix", () => Mod.Setting?.LuminaNumberFix ?? false));
+            AddSettingBinding<bool>("luminaNumberFix", () => Mod.Setting?.LuminaNumberFix ?? false);
 
-            AddBinding(_buttonLocationBinding = new GetterValueBinding<int>(
-                Group, "buttonLocation",
-                () => (int)(Mod.Setting?.ButtonLocation ?? ModButtonLocation.Standard)));
+            AddSettingBinding<int>("buttonLocation", () => (int)(Mod.Setting?.ButtonLocation ?? ModButtonLocation.Standard));
 
-            AddBinding(_compactValuesBinding = new GetterValueBinding<bool>(
-                Group, "compactValues", () => Mod.Setting?.CompactValues ?? false));
-            AddBinding(_detailedTooltipsBinding = new GetterValueBinding<bool>(
-                Group, "detailedTooltips", () => Mod.Setting?.DetailedTooltips ?? false));
+            AddSettingBinding<bool>("compactValues", () => Mod.Setting?.CompactValues ?? false);
+            AddSettingBinding<bool>("detailedTooltips", () => Mod.Setting?.DetailedTooltips ?? false);
 
-            AddBinding(_showLabelsBinding = new GetterValueBinding<bool>(
-                Group, "showLabels", () => Mod.Setting?.ShowLabels ?? false));
+            AddSettingBinding<bool>("showLabels", () => Mod.Setting?.ShowLabels ?? false);
 
-            AddBinding(_iconOnlyModeBinding = new GetterValueBinding<bool>(
-                Group, "iconOnlyMode", () => Mod.Setting?.IconOnlyMode ?? false));
+            AddSettingBinding<bool>("iconOnlyMode", () => Mod.Setting?.IconOnlyMode ?? false);
 
-            AddBinding(_iconOrientationBinding = new GetterValueBinding<int>(
-                Group, "iconOrientation",
-                () => (int)(Mod.Setting?.IconOrientation ?? IconBarOrientation.Horizontal)));
+            AddSettingBinding<int>("iconOrientation", () => (int)(Mod.Setting?.IconOrientation ?? IconBarOrientation.Horizontal));
 
-            AddBinding(_iconBarLinesBinding = new GetterValueBinding<int>(
-                Group, "iconBarLines", () => Mod.Setting?.IconBarLines ?? 1));
+            AddSettingBinding<int>("iconBarLines", () => Mod.Setting?.IconBarLines ?? 1);
 
-            AddBinding(_iconPositionLockedBinding = new GetterValueBinding<bool>(
-                Group, "iconPositionLocked",
-                () => Mod.Setting?.IconPositionLocked ?? false));
+            AddSettingBinding<bool>("iconPositionLocked", () => Mod.Setting?.IconPositionLocked ?? false);
 
-            AddBinding(_iconVisibilityEditModeBinding = new GetterValueBinding<bool>(
-                Group, "iconVisibilityEditMode",
-                () => Mod.Setting?.IconVisibilityEditMode ?? false));
+            AddSettingBinding<bool>("iconVisibilityEditMode", () => Mod.Setting?.IconVisibilityEditMode ?? false);
 
-            AddBinding(_iconBackgroundTransparencyBinding = new GetterValueBinding<int>(
-                Group, "iconBackgroundTransparency",
-                () => ClampPercent(Mod.Setting?.IconBackgroundTransparency ?? 40)));
+            AddSettingBinding<int>("iconBackgroundTransparency", () => ClampPercent(Mod.Setting?.IconBackgroundTransparency ?? 40));
 
-            AddBinding(_iconOpaqueOnHoverBinding = new GetterValueBinding<bool>(
-                Group, "iconOpaqueOnHover",
-                () => Mod.Setting?.IconOpaqueOnHover ?? true));
+            AddSettingBinding<bool>("iconOpaqueOnHover", () => Mod.Setting?.IconOpaqueOnHover ?? true);
 
-            AddBinding(_allIconsOpaqueOnHoverBinding = new GetterValueBinding<bool>(
-                Group, "allIconsOpaqueOnHover",
-                () => Mod.Setting?.AllIconsOpaqueOnHover ?? false));
+            AddSettingBinding<bool>("allIconsOpaqueOnHover", () => Mod.Setting?.AllIconsOpaqueOnHover ?? false);
 
-            AddBinding(_iconBackgroundDarkeningBinding = new GetterValueBinding<int>(
-                Group, "iconBackgroundDarkening",
-                () => ClampPercent(Mod.Setting?.IconBackgroundDarkening ?? 15)));
+            AddSettingBinding<int>("iconBackgroundDarkening", () => ClampPercent(Mod.Setting?.IconBackgroundDarkening ?? 15));
 
-            AddBinding(_iconSizeBinding = new GetterValueBinding<int>(
-                Group, "iconSize",
-                () => ClampIconSize(Mod.Setting?.IconSize ?? 30)));
+            AddSettingBinding<int>("iconSize", () => ClampIconSize(Mod.Setting?.IconSize ?? 30));
 
-            AddBinding(_iconGapBinding = new GetterValueBinding<int>(
-                Group, "iconGap",
-                () => ClampIconGap(Mod.Setting?.IconGap ?? 5)));
+            AddSettingBinding<int>("iconGap", () => ClampIconGap(Mod.Setting?.IconGap ?? 5));
 
-            AddBinding(_hiddenIconsBinding = new GetterValueBinding<string>(
-                Group, "hiddenIcons",
-                () => Mod.Setting?.HiddenIcons ?? "[]"));
+            AddSettingBinding<string>("hiddenIcons", () => Mod.Setting?.HiddenIcons ?? "[]");
 
-            AddBinding(_hiddenNormalStatsBinding = new GetterValueBinding<string>(
-                Group, "hiddenNormalStats",
-                () => Mod.Setting?.HiddenNormalStats ?? "[]"));
+            AddSettingBinding<string>("hiddenNormalStats", () => Mod.Setting?.HiddenNormalStats ?? "[]");
 
-            AddBinding(_iconOrderBinding = new GetterValueBinding<string>(
-                Group, "iconOrder",
-                () => Mod.Setting?.IconOrder ?? "[]"));
+            AddSettingBinding<string>("iconOrder", () => Mod.Setting?.IconOrder ?? "[]");
 
-            AddBinding(_unemploymentGreenMaxBinding = new GetterValueBinding<int>(
-                Group, "unemploymentGreenMax", () => ClampPercent(Mod.Setting?.UnemploymentGreenMax ?? 5)));
-            AddBinding(_unemploymentYellowMaxBinding = new GetterValueBinding<int>(
-                Group, "unemploymentYellowMax", () => ClampPercent(Mod.Setting?.UnemploymentYellowMax ?? 10)));
-            AddBinding(_homelessGreenMaxBinding = new GetterValueBinding<int>(
-                Group, "homelessGreenMax", () => ClampPercent(Mod.Setting?.HomelessGreenMax ?? 1)));
-            AddBinding(_homelessYellowMaxBinding = new GetterValueBinding<int>(
-                Group, "homelessYellowMax", () => ClampPercent(Mod.Setting?.HomelessYellowMax ?? 3)));
-            AddBinding(_openJobsYellowMinBinding = new GetterValueBinding<int>(
-                Group, "openJobsYellowMin", () => ClampPercent(Mod.Setting?.OpenJobsYellowMin ?? 1)));
-            AddBinding(_openJobsGreenMinBinding = new GetterValueBinding<int>(
-                Group, "openJobsGreenMin", () => ClampPercent(Mod.Setting?.OpenJobsGreenMin ?? 5)));
-            AddBinding(_schoolYellowMinBinding = new GetterValueBinding<int>(
-                Group, "schoolYellowMin", () => ClampPercent(Mod.Setting?.SchoolYellowMin ?? 3)));
-            AddBinding(_schoolGreenMinBinding = new GetterValueBinding<int>(
-                Group, "schoolGreenMin", () => ClampPercent(Mod.Setting?.SchoolGreenMin ?? 10)));
-            AddBinding(_availabilityYellowMinBinding = new GetterValueBinding<int>(
-                Group, "availabilityYellowMin", () => ClampPercent(Mod.Setting?.AvailabilityYellowMin ?? 40)));
-            AddBinding(_availabilityGreenMinBinding = new GetterValueBinding<int>(
-                Group, "availabilityGreenMin", () => ClampPercent(Mod.Setting?.AvailabilityGreenMin ?? 60)));
-            AddBinding(_trafficYellowMinBinding = new GetterValueBinding<int>(
-                Group, "trafficYellowMin", () => ClampPercent(Mod.Setting?.TrafficYellowMin ?? 50)));
-            AddBinding(_trafficGreenMinBinding = new GetterValueBinding<int>(
-                Group, "trafficGreenMin", () => ClampPercent(Mod.Setting?.TrafficGreenMin ?? 70)));
-            AddBinding(_fireHazardGreenMaxBinding = new GetterValueBinding<int>(
-                Group, "fireHazardGreenMax", () => ClampPercent(Mod.Setting?.FireHazardGreenMax ?? 33)));
-            AddBinding(_fireHazardYellowMaxBinding = new GetterValueBinding<int>(
-                Group, "fireHazardYellowMax", () => ClampPercent(Mod.Setting?.FireHazardYellowMax ?? 66)));
-            AddBinding(_crimeRiskGreenMaxBinding = new GetterValueBinding<int>(
-                Group, "crimeRiskGreenMax", () => ClampPercent(Mod.Setting?.CrimeRiskGreenMax ?? 33)));
-            AddBinding(_crimeRiskYellowMaxBinding = new GetterValueBinding<int>(
-                Group, "crimeRiskYellowMax", () => ClampPercent(Mod.Setting?.CrimeRiskYellowMax ?? 66)));
+            AddSettingBinding<int>("unemploymentGreenMax", () => ClampPercent(Mod.Setting?.UnemploymentGreenMax ?? 5));
+            AddSettingBinding<int>("unemploymentYellowMax", () => ClampPercent(Mod.Setting?.UnemploymentYellowMax ?? 10));
+            AddSettingBinding<int>("homelessGreenMax", () => ClampPercent(Mod.Setting?.HomelessGreenMax ?? 1));
+            AddSettingBinding<int>("homelessYellowMax", () => ClampPercent(Mod.Setting?.HomelessYellowMax ?? 3));
+            AddSettingBinding<int>("openJobsYellowMin", () => ClampPercent(Mod.Setting?.OpenJobsYellowMin ?? 1));
+            AddSettingBinding<int>("openJobsGreenMin", () => ClampPercent(Mod.Setting?.OpenJobsGreenMin ?? 5));
+            AddSettingBinding<int>("schoolYellowMin", () => ClampPercent(Mod.Setting?.SchoolYellowMin ?? 3));
+            AddSettingBinding<int>("schoolGreenMin", () => ClampPercent(Mod.Setting?.SchoolGreenMin ?? 10));
+            AddSettingBinding<int>("availabilityYellowMin", () => ClampPercent(Mod.Setting?.AvailabilityYellowMin ?? 40));
+            AddSettingBinding<int>("availabilityGreenMin", () => ClampPercent(Mod.Setting?.AvailabilityGreenMin ?? 60));
+            AddSettingBinding<int>("trafficYellowMin", () => ClampPercent(Mod.Setting?.TrafficYellowMin ?? 50));
+            AddSettingBinding<int>("trafficGreenMin", () => ClampPercent(Mod.Setting?.TrafficGreenMin ?? 70));
+            AddSettingBinding<int>("fireHazardGreenMax", () => ClampPercent(Mod.Setting?.FireHazardGreenMax ?? 33));
+            AddSettingBinding<int>("fireHazardYellowMax", () => ClampPercent(Mod.Setting?.FireHazardYellowMax ?? 66));
+            AddSettingBinding<int>("crimeRiskGreenMax", () => ClampPercent(Mod.Setting?.CrimeRiskGreenMax ?? 33));
+            AddSettingBinding<int>("crimeRiskYellowMax", () => ClampPercent(Mod.Setting?.CrimeRiskYellowMax ?? 66));
 
             _updateIntervalSeconds = ClampUpdateInterval(Mod.Setting?.UpdateIntervalSeconds ?? 15f);
 
@@ -363,6 +290,10 @@ namespace CityMonitor
         {
             base.OnUpdate();
 
+            // Fertige Zählung abholen, sobald der Job durch ist
+            if (_calcPending && _pendingHandle.IsCompleted)
+                FinishCalculation();
+
             if (GameManager.instance.gameMode != GameMode.Game)
                 return;
 
@@ -370,6 +301,10 @@ namespace CityMonitor
 
             if (_timer < _updateIntervalSeconds)
                 return;
+
+            // Vorherige Zählung noch nicht fertig: erst abschließen, damit kein Ergebnis verloren geht
+            if (_calcPending)
+                FinishCalculation();
 
             _timer = 0f;
             RefreshPostAvailability();
@@ -381,13 +316,7 @@ namespace CityMonitor
                 recordTrend = false;
             }
 
-            CalculateAndUpdate(recordTrend);
-
-            if (recordTrend)
-            {
-                _trends.RecordReported();
-                _trendHistoryBinding.Update(_trends.CreateSnapshot());
-            }
+            ScheduleCalculation(recordTrend);
         }
 
         private bool IsSimulationRunning() =>
@@ -397,6 +326,7 @@ namespace CityMonitor
         protected override void OnGamePreload(Colossal.Serialization.Entities.Purpose purpose, GameMode mode)
         {
             base.OnGamePreload(purpose, mode);
+            CancelCalculation();
             ResetTrends();
         }
 
@@ -428,6 +358,11 @@ namespace CityMonitor
 
         protected override void OnDestroy()
         {
+            CancelCalculation();
+            if (_workforceResult.IsCreated) _workforceResult.Dispose();
+            if (_jobResult.IsCreated) _jobResult.Dispose();
+            if (_schoolResult.IsCreated) _schoolResult.Dispose();
+
             if (Mod.Setting != null)
             {
                 Mod.Setting.onSettingsApplied -= OnSettingsApplied;
@@ -455,59 +390,18 @@ namespace CityMonitor
                 $"UpdateInterval={_updateIntervalSeconds}s");
         }
 
+        // Einstellungswert als ValueBinding; Update nur bei geänderten Einstellungen statt jeden Frame
+        private void AddSettingBinding<T>(string name, System.Func<T> read)
+        {
+            var binding = new ValueBinding<T>(Group, name, read());
+            AddBinding(binding);
+            _settingRefreshers.Add(() => binding.Update(read()));
+        }
+
         private void RefreshSettingsBindings()
         {
-            _showStatusRingBinding.Update();
-            _segmentedStatusRingBinding.Update();
-            _showIconValuesBinding.Update();
-            _iconValuePositionBinding.Update();
-            _iconBarBackgroundBinding.Update();
-            _iconBarBlurBinding.Update();
-            _iconBarBlurStrengthBinding.Update();
-            _iconBarRedBinding.Update();
-            _iconBarGreenBinding.Update();
-            _iconBarBlueBinding.Update();
-            _iconBarTransparencyBinding.Update();
-            _warningOpaqueBinding.Update();
-            _criticalEnlargementBinding.Update();
-            _normalRowReorderBinding.Update();
-            _normalRowOrderBinding.Update();
-            _showPanelBinding.Update();
-            _luminaNumberFixBinding.Update();
-            _buttonLocationBinding.Update();
-            _compactValuesBinding.Update();
-            _detailedTooltipsBinding.Update();
-            _showLabelsBinding.Update();
-            _iconOnlyModeBinding.Update();
-            _iconOrientationBinding.Update();
-            _iconBarLinesBinding.Update();
-            _iconPositionLockedBinding.Update();
-            _iconVisibilityEditModeBinding.Update();
-            _iconBackgroundTransparencyBinding.Update();
-            _iconOpaqueOnHoverBinding.Update();
-            _allIconsOpaqueOnHoverBinding.Update();
-            _iconBackgroundDarkeningBinding.Update();
-            _iconSizeBinding.Update();
-            _iconGapBinding.Update();
-            _hiddenIconsBinding.Update();
-            _hiddenNormalStatsBinding.Update();
-            _iconOrderBinding.Update();
-            _unemploymentGreenMaxBinding.Update();
-            _unemploymentYellowMaxBinding.Update();
-            _homelessGreenMaxBinding.Update();
-            _homelessYellowMaxBinding.Update();
-            _openJobsYellowMinBinding.Update();
-            _openJobsGreenMinBinding.Update();
-            _schoolYellowMinBinding.Update();
-            _schoolGreenMinBinding.Update();
-            _availabilityYellowMinBinding.Update();
-            _availabilityGreenMinBinding.Update();
-            _trafficYellowMinBinding.Update();
-            _trafficGreenMinBinding.Update();
-            _fireHazardGreenMaxBinding.Update();
-            _fireHazardYellowMaxBinding.Update();
-            _crimeRiskGreenMaxBinding.Update();
-            _crimeRiskYellowMaxBinding.Update();
+            foreach (var refresh in _settingRefreshers)
+                refresh();
 
             _updateIntervalSeconds = ClampUpdateInterval(
                 Mod.Setting?.UpdateIntervalSeconds ?? 15f);
@@ -543,8 +437,8 @@ namespace CityMonitor
             return value;
         }
 
-        // Nur sichtbare lokale Kennzahlen neu berechnen
-        private void CalculateAndUpdate(bool recordTrend)
+        // Nur sichtbare lokale Kennzahlen zählen; Burst-Jobs laufen im Hintergrund
+        private void ScheduleCalculation(bool recordTrend)
         {
             bool iconOnlyMode = Mod.Setting?.IconOnlyMode == true;
             bool normalEditMode =
@@ -556,49 +450,135 @@ namespace CityMonitor
                 ? Mod.Setting?.HiddenIcons ?? "[]"
                 : Mod.Setting?.HiddenNormalStats ?? "[]";
 
-            bool updateUnemployment =
+            _pendingUnemployment =
                 !optimizeHiddenItems ||
                 (iconOnlyMode
                     ? !IsItemHidden(hiddenItems, "unemployment")
                     : !IsItemHidden(hiddenItems, "unemployed") ||
                       !IsItemHidden(hiddenItems, "unemployment"));
 
-            bool updateJobs =
-                !optimizeHiddenItems ||
-                !IsItemHidden(hiddenItems, "jobs");
+            _pendingJobs = !optimizeHiddenItems || !IsItemHidden(hiddenItems, "jobs");
+            _pendingElementary = !optimizeHiddenItems || !IsItemHidden(hiddenItems, "elementary");
+            _pendingHighSchool = !optimizeHiddenItems || !IsItemHidden(hiddenItems, "highschool");
+            _pendingCollege = !optimizeHiddenItems || !IsItemHidden(hiddenItems, "college");
+            _pendingUniversity = !optimizeHiddenItems || !IsItemHidden(hiddenItems, "university");
+            _pendingRecordTrend = recordTrend;
 
-            bool updateElementary =
-                !optimizeHiddenItems ||
-                !IsItemHidden(hiddenItems, "elementary");
+            bool updateSchools = _pendingElementary || _pendingHighSchool || _pendingCollege || _pendingUniversity;
 
-            bool updateHighSchool =
-                !optimizeHiddenItems ||
-                !IsItemHidden(hiddenItems, "highschool");
+            if (!_pendingUnemployment && !_pendingJobs && !updateSchools)
+            {
+                // Alles ausgeblendet: nur einmalig Startwerte veröffentlichen
+                PublishCalculation();
+                return;
+            }
 
-            bool updateCollege =
-                !optimizeHiddenItems ||
-                !IsItemHidden(hiddenItems, "college");
+            JobHandle input = Dependency;
+            JobHandle combined = input;
 
-            bool updateUniversity =
-                !optimizeHiddenItems ||
-                !IsItemHidden(hiddenItems, "university");
+            if (_pendingUnemployment)
+            {
+                Clear(_workforceResult);
+                _citizenType.Update(this);
+                _healthProblemType.Update(this);
+                _householdMemberType.Update(this);
+                _workerType.Update(this);
+                _households.Update(this);
+                _movingAways.Update(this);
 
-            bool updateSchools =
-                updateElementary ||
-                updateHighSchool ||
-                updateCollege ||
-                updateUniversity;
+                var job = new EmploymentCalculator.WorkforceJob
+                {
+                    CitizenType = _citizenType,
+                    HealthProblemType = _healthProblemType,
+                    HouseholdMemberType = _householdMemberType,
+                    WorkerType = _workerType,
+                    Households = _households,
+                    MovingAways = _movingAways,
+                    Result = _workforceResult,
+                };
+                combined = JobHandle.CombineDependencies(combined, job.Schedule(_potentialWorkforceQuery, input));
+            }
+
+            if (_pendingJobs)
+            {
+                Clear(_jobResult);
+                _workProviderType.Update(this);
+                _employeeType.Update(this);
+
+                var job = new EmploymentCalculator.JobsJob
+                {
+                    WorkProviderType = _workProviderType,
+                    EmployeeType = _employeeType,
+                    Result = _jobResult,
+                };
+                combined = JobHandle.CombineDependencies(combined, job.Schedule(_workplaceQuery, input));
+            }
+
+            if (updateSchools)
+            {
+                Clear(_schoolResult);
+                _prefabRefType.Update(this);
+                _efficiencyType.Update(this);
+                _installedUpgradeType.Update(this);
+                _studentType.Update(this);
+                _prefabRefs.Update(this);
+                _schoolDatas.Update(this);
+
+                var job = new EmploymentCalculator.SchoolsJob
+                {
+                    PrefabRefType = _prefabRefType,
+                    EfficiencyType = _efficiencyType,
+                    InstalledUpgradeType = _installedUpgradeType,
+                    StudentType = _studentType,
+                    PrefabRefs = _prefabRefs,
+                    SchoolDatas = _schoolDatas,
+                    Result = _schoolResult,
+                };
+                combined = JobHandle.CombineDependencies(combined, job.Schedule(_schoolQuery, input));
+            }
+
+            // Lesezugriffe registrieren, damit schreibende Spielsysteme auf die Jobs warten
+            Dependency = combined;
+            _pendingHandle = combined;
+            _calcPending = true;
+        }
+
+        private void FinishCalculation()
+        {
+            _pendingHandle.Complete();
+            _calcPending = false;
+            PublishCalculation();
+        }
+
+        private void CancelCalculation()
+        {
+            if (!_calcPending) return;
+            _pendingHandle.Complete();
+            _calcPending = false;
+        }
+
+        private static void Clear(NativeArray<int> array)
+        {
+            for (int i = 0; i < array.Length; i++)
+                array[i] = 0;
+        }
+
+        private void PublishCalculation()
+        {
+            bool updateUnemployment = _pendingUnemployment;
+            bool updateJobs = _pendingJobs;
+            bool updateElementary = _pendingElementary;
+            bool updateHighSchool = _pendingHighSchool;
+            bool updateCollege = _pendingCollege;
+            bool updateUniversity = _pendingUniversity;
+            bool updateSchools = updateElementary || updateHighSchool || updateCollege || updateUniversity;
+            bool recordTrend = _pendingRecordTrend;
 
             CityMonitorData data = _lastData;
 
             if (updateUnemployment)
             {
-                using var allCitizens =
-                    _potentialWorkforceQuery.ToEntityArray(Allocator.Temp);
-
-                var wf = EmploymentCalculator.CalculateWorkforce(
-                    allCitizens,
-                    EntityManager);
+                var wf = EmploymentCalculator.ReadWorkforce(_workforceResult);
 
                 data.UnemployedCount = wf.TotalUnemployed;
                 data.UnemploymentRate = wf.TotalWorkforce > 0
@@ -608,12 +588,7 @@ namespace CityMonitor
 
             if (updateJobs)
             {
-                using var workplaces =
-                    _workplaceQuery.ToEntityArray(Allocator.Temp);
-
-                var jobs = EmploymentCalculator.CalculateJobData(
-                    workplaces,
-                    EntityManager);
+                var jobs = EmploymentCalculator.ReadJobs(_jobResult);
 
                 data.OpenJobs = jobs.OpenSlots;
                 data.TotalJobSlots = jobs.TotalCapacity;
@@ -621,20 +596,7 @@ namespace CityMonitor
 
             if (updateSchools)
             {
-                using var schoolEntities =
-                    _schoolQuery.ToEntityArray(Allocator.Temp);
-
-                var prefabRefs =
-                    SystemAPI.GetComponentLookup<PrefabRef>(true);
-                var schoolData =
-                    SystemAPI.GetComponentLookup<SchoolData>(true);
-
-                var schools = EmploymentCalculator.CalculateSchoolData(
-                    schoolEntities,
-                    EntityManager,
-                    ref prefabRefs,
-                    ref schoolData);
-
+                var schools = EmploymentCalculator.ReadSchools(_schoolResult);
                 if (updateElementary)
                 {
                     data.ElementaryStudents = schools.ElementaryStudents;
@@ -710,6 +672,12 @@ namespace CityMonitor
                 _dataBinding.Update(data);
                 _hasPublishedData = true;
             }
+
+            if (recordTrend)
+            {
+                _trends.RecordReported();
+                _trendHistoryBinding.Update(_trends.CreateSnapshot());
+            }
         }
 
         private static float SharePercent(int part, int total)
@@ -732,6 +700,28 @@ namespace CityMonitor
             return hiddenItems.Contains($"\"{itemId}\"");
         }
 
+
+        private void SetupJobData()
+        {
+            _workforceResult = new NativeArray<int>(EmploymentCalculator.WorkforceResultLength, Allocator.Persistent);
+            _jobResult = new NativeArray<int>(EmploymentCalculator.JobResultLength, Allocator.Persistent);
+            _schoolResult = new NativeArray<int>(EmploymentCalculator.SchoolResultLength, Allocator.Persistent);
+
+            _citizenType = GetComponentTypeHandle<Citizen>(true);
+            _healthProblemType = GetComponentTypeHandle<HealthProblem>(true);
+            _householdMemberType = GetComponentTypeHandle<HouseholdMember>(true);
+            _workerType = GetComponentTypeHandle<Worker>(true);
+            _households = GetComponentLookup<Household>(true);
+            _movingAways = GetComponentLookup<Game.Agents.MovingAway>(true);
+            _workProviderType = GetComponentTypeHandle<WorkProvider>(true);
+            _employeeType = GetBufferTypeHandle<Employee>(true);
+            _prefabRefType = GetComponentTypeHandle<PrefabRef>(true);
+            _efficiencyType = GetBufferTypeHandle<Efficiency>(true);
+            _installedUpgradeType = GetBufferTypeHandle<InstalledUpgrade>(true);
+            _studentType = GetBufferTypeHandle<Game.Buildings.Student>(true);
+            _prefabRefs = GetComponentLookup<PrefabRef>(true);
+            _schoolDatas = GetComponentLookup<SchoolData>(true);
+        }
 
         // ECS-Abfragen für Arbeit und Bildung
         private void SetupQueries()

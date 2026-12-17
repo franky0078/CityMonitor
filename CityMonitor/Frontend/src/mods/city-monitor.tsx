@@ -11,7 +11,7 @@ import { DRAG_HANDLE_SIZE, DragHandle } from "./drag-handle";
 import { buildIconItems } from "./icon-items";
 import { parseHiddenIconIds, parseHiddenNormalStatIds, parseIconOrder } from "./icon-order";
 import { findInfoviewForIcon as findInfoview } from "./infoview-lookup";
-import { OPTIONS_TOGGLE_EVENT, PANEL_TOGGLE_EVENT, publishPanelVisibility } from "./launcher";
+import { OPTIONS_TOGGLE_EVENT, PANEL_TOGGLE_EVENT } from "./launcher";
 import { ICON_PROFITABILITY, alos, edu1, edu2, edu3, edu4, stat, work } from "./monitor-assets";
 import { ALL_ICON_IDS, IconOrientationMode, NORMAL_SERVICE_IDS } from "./monitor-types";
 import { EditableNormalStat, HomelessRow, NormalServiceRows, Row, SchoolRow } from "./normal-rows";
@@ -689,10 +689,6 @@ export const CityMonitorComponent = () => {
             save({ visible: n });
             return n;
         });
-
-    useEffect(() => {
-        publishPanelVisibility(visible);
-    }, [visible]);
 
     useEffect(() => {
         const handleToggle = () => toggleVisible();
